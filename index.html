@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Margin Practice V2</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#172b41;background:#eef3f5;--accent:#006658;--line:#d8e4e7}
+*{box-sizing:border-box}body{margin:0}header{background:#142c3e;color:white;padding:20px clamp(16px,4vw,52px);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:clamp(1.35rem,4vw,2rem)}h2{font-size:1.1rem}button,input,select{font:inherit;color:inherit}button,select,input{border:1px solid #a2b4bd;border-radius:7px;background:white}button{padding:7px 12px;cursor:pointer}button:hover{border-color:var(--accent);background:#e6f5ef}button:disabled{cursor:default;opacity:.55}button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:650}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #008975;outline-offset:2px}
+main{max-width:1600px;margin:auto;padding:20px clamp(12px,3vw,42px);display:grid;gap:16px}.panel{border:1px solid var(--line);background:white;border-radius:12px;padding:16px;min-width:0}.setup{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}.setup h2{margin-bottom:6px}.counts{display:grid;gap:5px 10px;align-items:center;grid-template-columns:auto auto auto}.strategies{display:grid;grid-template-columns:repeat(2,max-content);gap:5px 12px}.strategy{display:flex;align-items:center;gap:5px;justify-content:space-between}.setup label,.setup span{font-size:.875rem}.setup select{padding:1px 4px}.actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.message{color:#9b2438;font-size:.875rem}.work{display:grid;grid-template-columns:minmax(245px,300px) minmax(0,1fr);gap:16px;align-items:start}.prompt{display:grid;gap:10px}.hint,.progress,.note{font-size:.875rem;color:#425d6d}.prompt input{width:100%;padding:9px 12px;font-variant-numeric:tabular-nums}#feedback{min-height:1.4em}.sheet{overflow-x:auto;padding:0}.sheet table{width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}.sheet th,.sheet td{border-bottom:1px solid var(--line);padding:6px 9px;white-space:nowrap;text-align:right}.sheet thead th{background:#142c3e;color:white}.sheet tbody th{text-align:left;font-weight:550}.sheet thead th:first-child{text-align:left}.sheet tr:nth-child(even){background:#f4f7f9}.sheet td button{padding:2px 4px;border:0;background:none;white-space:nowrap}.starting{color:#087080}.new{color:#963180}.sheet td.active{outline:2px solid var(--accent);outline-offset:-2px;background:#e9faf3}.correct{background:#ddf3e6}.wrong{background:#fbe3e7}.skipped{background:#fff0cf}.keys{justify-content:flex-end;padding:10px 12px}.keys button{min-width:34px}.note{padding:0 12px 10px}.review{display:grid;gap:7px}.review select{width:100%;padding:5px}.review p{white-space:pre-line}.reference{border:1px solid var(--line);border-radius:12px;padding:18px;width:min(780px,calc(100% - 24px));color:inherit}.reference::backdrop{background:#172b4170}.reference .body{display:grid;grid-template-columns:170px 1fr;gap:14px;margin-top:12px}.reference nav{max-height:55vh;overflow:auto}.reference nav button{display:block;width:100%;text-align:left;margin:2px 0}.reference summary{cursor:pointer;font-weight:bold}.reference article{white-space:pre-wrap;max-height:55vh;overflow:auto}.reference article strong{font-weight:700}.reference .premium{color:#a02a8b}.reference .width{color:#087c89}.reference .multiplier{color:#3759a0}.reference .contracts{color:#895415}.reference .rate{color:#315f37}.reference .floor{color:#934139}.reference .strike{color:#68469a}.reference .otm{color:#596425}
+[hidden]{display:none!important}@media(max-width:780px){.work{grid-template-columns:1fr}.strategies{grid-template-columns:1fr}.reference .body{grid-template-columns:1fr}.reference nav{max-height:24vh}}
+header button{color:#142c3e}
+</style>
+</head>
+<body>
+<header><h1>Margin Practice V2</h1><button id="reference">Margin Formulas</button></header>
+<main>
+<section class="panel setup" aria-label="Quiz setup">
+<div><h2>Holdings</h2><div class="counts" id="counts"><span></span><span>Long</span><span>Short</span></div></div>
+<div><h2>Strategies</h2><div class="strategies" id="strategies"></div></div>
+<div><div class="actions"><button id="clear">Clear counts</button><button id="start" class="primary">New quiz</button></div><p id="setup-error" class="message" role="status"></p></div>
+</section>
+<div class="work">
+<section class="panel prompt" aria-label="Quiz question">
+<h2 id="scenario"></h2><p id="progress" class="progress"></p>
+<label id="question" for="answer"></label><input id="answer" autocomplete="off">
+<div class="actions"><button id="submit" class="primary">Submit answer</button><button id="previous">Previous question</button></div>
+<p id="feedback" role="status"></p>
+<p id="hint" class="hint">Enter a dollar amount or a formula like 300*80. Click worksheet numbers to insert them. Use negative values for adverse impacts. Assume zero starting margin excess.</p>
+<div id="review" class="review" hidden><label for="key"><strong>Answer key</strong></label><select id="key" size="5"></select><p id="detail"></p></div>
+</section>
+<section class="panel sheet" aria-label="Worksheet">
+<table id="table"></table><div class="actions keys" id="keys"></div><p id="scenario-note" class="note"></p>
+</section>
+</div>
+</main>
+<dialog id="ref-dialog" class="reference">
+<div class="actions"><h2>Margin formulas</h2><button id="ref-close">Close</button></div>
+<div class="body"><nav id="topics" aria-label="Formula topics"></nav><article id="topic-body"></article></div>
+</dialog>
+<script id="data" type="application/json">{"SCENARIO_COUNT": 5, "OPTION_MULTIPLIER": 100, "SHORT_OPTION_RATE": 0.3, "SHORT_OPTION_FLOOR": 0.05, "ROWS": ["Shares / Contracts", "Starting Price / Premium", "Loan Value % / Margin Rate", "New Price / Premium", "Starting Market Value", "Starting Loan / Margin Requirement / Cost", "New Market Value", "New Loan Value / Margin Requirement", "Original Short Proceeds / Premium", "Margin Impact", "Net Margin Impact", "Strike / Long Strike", "Starting Underlying / Short Strike", "New Underlying Price", "Shares per Contract", "Short Option Floor %", "Spread Width", "Starting Buy-Write Cash", "New Buy-Write Cash", "Starting Short Call Premium", "New Short Call Premium", "Leg 1 Strike", "Leg 2 Strike", "Leg 3 Strike", "Leg 4 Strike"], "COMBINATIONS": {"Butterfly": ["Buy call", "Sell call", "Sell call", "Buy call"], "Condor": ["Buy call", "Sell call", "Sell call", "Buy call"], "Iron Condor": ["Buy put", "Sell put", "Sell call", "Buy call"], "Straddle": ["Buy put", "Buy call"], "Strangle": ["Buy put", "Buy call"]}, "STRATEGIES": ["Covered Call", "Debit Spread", "Credit Spread", "Butterfly", "Condor", "Iron Condor", "Straddle", "Strangle"], "REVIEW_INPUTS": {"Starting Market Value (Long)": "Long shares \u00d7 starting share price", "Starting Loan Value (Long)": "Starting long market value \u00d7 loan value percentage", "New Market Value (Long)": "Long shares \u00d7 new share price", "New Loan Value (Long)": "New long market value \u00d7 loan value percentage", "Margin Impact (Long)": "New loan value \u2212 starting loan value", "Starting Market Value (Short)": "Short shares \u00d7 starting share price", "Starting Margin Requirement (Short)": "Starting short market value \u00d7 (100% + short margin rate)", "New Market Value (Short)": "Short shares \u00d7 new share price", "New Margin Requirement (Short)": "New short market value \u00d7 (100% + short margin rate)", "Original Short Sale Proceeds": "Short shares \u00d7 original sale price", "Margin Impact (Short)": "Starting short margin requirement \u2212 new short margin requirement", "Starting Option Value": "Contracts \u00d7 shares per contract \u00d7 starting premium per share", "New Option Value": "Contracts \u00d7 shares per contract \u00d7 new premium per share", "Purchase Premium Paid": "Long options in this quiz expire within nine months and are paid in full.", "Original Option Premium Received": "Contracts \u00d7 shares per contract \u00d7 original premium per share", "Margin Impact (Long Option)": "The fully paid long option has zero loan value at both prices.", "Margin Impact (Short Option)": "Starting total option margin requirement \u2212 new total option margin requirement", "Starting Call Margin Requirement": "Option value + greater of (30% of underlying value \u2212 out-of-the-money amount) or 5% of underlying value.", "Starting Put Margin Requirement": "Option value + greater of (30% of underlying value \u2212 out-of-the-money amount) or 5% of aggregate strike value.", "New Call Margin Requirement": "Option value + greater of (30% of underlying value \u2212 out-of-the-money amount) or 5% of underlying value.", "New Put Margin Requirement": "Option value + greater of (30% of underlying value \u2212 out-of-the-money amount) or 5% of aggregate strike value.", "Starting Covered Stock Value": "Starting stock price \u00d7 covered shares", "New Covered Stock Value": "New stock price \u00d7 covered shares", "Starting Capped Loan Value": "Lower of starting stock price and call strike \u00d7 covered shares \u00d7 loan value rate", "New Capped Loan Value": "Lower of new stock price and call strike \u00d7 covered shares \u00d7 loan value rate", "Original Covered Call Premium": "Starting call premium \u00d7 covered shares", "Starting Buy-Write Cash Required": "Starting stock cost less the call premium and capped loan value", "New Buy-Write Cash Required": "New stock cost less the new call premium and capped loan value", "Covered Call Impact": "New capped loan value \u2212 starting capped loan value. No separate naked-call charge.", "Spread Width": "Absolute difference between the long and short strikes per share", "Starting Net Option Amount": "Starting net debit or credit \u00d7 shares per contract \u00d7 contracts", "New Net Option Amount": "New net debit or credit \u00d7 shares per contract \u00d7 contracts", "Debit Spread Impact": "Starting entry capital \u2212 new entry capital at the two quotes", "Credit Spread Impact": "Starting entry capital \u2212 new entry capital at the two quotes", "Starting Debit Spread Capital": "Net debit \u00d7 shares per contract \u00d7 contracts", "Starting Credit Spread Capital": "(Strike width \u2212 net credit) \u00d7 shares per contract \u00d7 contracts", "New Debit Spread Capital": "Net debit \u00d7 shares per contract \u00d7 contracts", "New Credit Spread Capital": "(Strike width \u2212 net credit) \u00d7 shares per contract \u00d7 contracts", "Iron Condor Wing Width": "Larger of the put wing width and call wing width, per share", "Butterfly Impact": "Starting entry capital \u2212 new entry capital at the two quotes", "Condor Impact": "Starting entry capital \u2212 new entry capital at the two quotes", "Iron Condor Impact": "Starting entry capital \u2212 new entry capital at the two quotes", "Straddle Impact": "Starting entry capital \u2212 new entry capital at the two quotes", "Strangle Impact": "Starting entry capital \u2212 new entry capital at the two quotes", "Starting Butterfly Capital": "Net debit \u00d7 shares per contract \u00d7 sets", "Starting Condor Capital": "Net debit \u00d7 shares per contract \u00d7 sets", "Starting Iron Condor Capital": "(Larger wing width \u2212 net credit) \u00d7 shares per contract \u00d7 sets", "Starting Straddle Capital": "Net debit \u00d7 shares per contract \u00d7 sets", "Starting Strangle Capital": "Net debit \u00d7 shares per contract \u00d7 sets", "New Butterfly Capital": "Net debit \u00d7 shares per contract \u00d7 sets", "New Condor Capital": "Net debit \u00d7 shares per contract \u00d7 sets", "New Iron Condor Capital": "(Larger wing width \u2212 net credit) \u00d7 shares per contract \u00d7 sets", "New Straddle Capital": "Net debit \u00d7 shares per contract \u00d7 sets", "New Strangle Capital": "Net debit \u00d7 shares per contract \u00d7 sets", "Net Margin Impact": "Sum of the impacts across all worksheet positions and strategies"}, "reference": {"Long stock": "Market value = [contracts]shares[/contracts] \u00d7 [width]stock price[/width].\nLoan value = market value \u00d7 [rate]loan value rate[/rate].\nRequired equity = market value \u2212 loan value.\nMargin impact = new loan value \u2212 starting loan value.\n\nWorked example\n[contracts]100[/contracts] \u00d7 [width]$80[/width] \u00d7 [rate]70%[/rate] = [total]$5,600[/total] loan value.\nRequired equity = $8,000 \u2212 $5,600 = [total]$2,400[/total].", "Short stock": "Short market value = [contracts]shares[/contracts] \u00d7 [width]stock price[/width].\nExtra equity required = market value \u00d7 [rate]short stock margin rate[/rate].\nTotal margin requirement = market value + extra equity required.\nMargin impact = starting margin requirement \u2212 new margin requirement.\n\nWorked example\n[contracts]100[/contracts] \u00d7 [width]$70[/width] = [total]$7,000[/total] short market value.\n$7,000 \u00d7 [rate]30%[/rate] = [total]$2,100[/total] extra equity required.\n$7,000 + $2,100 = [total]$9,100[/total] total margin requirement (130% of market value).", "Long call": "Purchase cost = [premium]premium per share[/premium] \u00d7 [multiplier]shares per contract[/multiplier] \u00d7 [contracts]contracts[/contracts].\nThe quiz assumes a fully paid option with zero loan value and zero margin impact.\n\nWorked example\n[premium]$2.50[/premium] \u00d7 [multiplier]100[/multiplier] \u00d7 [contracts]1[/contracts] = [total]$250.00[/total] paid.", "Long put": "Purchase cost = [premium]premium per share[/premium] \u00d7 [multiplier]shares per contract[/multiplier] \u00d7 [contracts]contracts[/contracts].\nThe quiz assumes a fully paid option with zero loan value and zero margin impact.\n\nWorked example\n[premium]$2.50[/premium] \u00d7 [multiplier]100[/multiplier] \u00d7 [contracts]1[/contracts] = [total]$250.00[/total] paid.", "Short call": "[otm]Out of the money per share[/otm] = max(0, [strike]strike[/strike] \u2212 [width]stock price[/width]).\nTotal margin requirement = [multiplier]shares per contract[/multiplier] \u00d7 [contracts]contracts[/contracts] \u00d7 ([premium]current premium[/premium] + max([rate]30%[/rate] \u00d7 [width]stock price[/width] \u2212 [otm]out-of-the-money amount[/otm], [floor]5%[/floor] \u00d7 [width]stock price[/width])).\nMargin impact = starting margin requirement \u2212 new margin requirement.\n\nWorked example\n[otm]Out of the money per share[/otm] = max(0, [strike]$105.00[/strike] \u2212 [width]$100.00[/width]) = [otm]$5.00[/otm].\n[multiplier]100[/multiplier] \u00d7 [contracts]1[/contracts] \u00d7 ([premium]$2.50[/premium] + max([rate]30%[/rate] \u00d7 [width]$100.00[/width] \u2212 [otm]$5.00[/otm], [floor]5%[/floor] \u00d7 [width]$100.00[/width])) = [total]$2,750.00[/total].\n\nThe quiz shows total margin requirement. A broker\u2019s buying-power preview can use different inputs.", "Short put": "[otm]Out of the money per share[/otm] = max(0, [width]stock price[/width] \u2212 [strike]strike[/strike]).\nTotal margin requirement = [multiplier]shares per contract[/multiplier] \u00d7 [contracts]contracts[/contracts] \u00d7 ([premium]current premium[/premium] + max([rate]30%[/rate] \u00d7 [width]stock price[/width] \u2212 [otm]out-of-the-money amount[/otm], [floor]5%[/floor] \u00d7 [strike]strike[/strike])).\nMargin impact = starting margin requirement \u2212 new margin requirement.\n\nWorked example\n[otm]Out of the money per share[/otm] = max(0, [width]$100.00[/width] \u2212 [strike]$80.00[/strike]) = [otm]$20.00[/otm].\n[multiplier]100[/multiplier] \u00d7 [contracts]1[/contracts] \u00d7 ([premium]$2.50[/premium] + max([rate]30%[/rate] \u00d7 [width]$100.00[/width] \u2212 [otm]$20.00[/otm], [floor]5%[/floor] \u00d7 [strike]$80.00[/strike])) = [total]$1,250.00[/total].\n\nThe quiz shows total margin requirement. A broker\u2019s buying-power preview can use different inputs.", "Bull call spread": "Debit spread \u00b7 same underlying and expiration\nBuy the $100.00 strike. Sell the $105.00 strike.\n\nEntry capital = [premium]Net debit[/premium] \u00d7 [multiplier]shares per contract[/multiplier] \u00d7 [contracts]contracts[/contracts].\n\nWorked example\n[premium]Net debit[/premium] = [premium]$3.50[/premium] \u2212 [premium]$2.00[/premium] = [premium]$1.50[/premium].\n[premium]$1.50[/premium] \u00d7 [multiplier]100[/multiplier] \u00d7 [contracts]1[/contracts] = [total]$150.00[/total].\n\nV2 compares entry capital at two quotes.", "Bear put spread": "Debit spread \u00b7 same underlying and expiration\nBuy the $105.00 strike. Sell the $100.00 strike.\n\nEntry capital = [premium]Net debit[/premium] \u00d7 [multiplier]shares per contract[/multiplier] \u00d7 [contracts]contracts[/contracts].\n\nWorked example\n[premium]Net debit[/premium] = [premium]$4.00[/premium] \u2212 [premium]$2.00[/premium] = [premium]$2.00[/premium].\n[premium]$2.00[/premium] \u00d7 [multiplier]100[/multiplier] \u00d7 [contracts]1[/contracts] = [total]$200.00[/total].\n\nV2 compares entry capital at two quotes.", "Bear call spread": "Credit spread \u00b7 same underlying and expiration\nBuy the $105.00 strike. Sell the $100.00 strike.\n\nEntry capital = ([width]Strike width[/width] \u2212 [premium]net credit[/premium]) \u00d7 [multiplier]shares per contract[/multiplier] \u00d7 [contracts]contracts[/contracts].\n\nWorked example\n[premium]Net credit[/premium] = [premium]$2.50[/premium] \u2212 [premium]$1.00[/premium] = [premium]$1.50[/premium].\n[width]Strike width[/width] = |[width]$105.00[/width] \u2212 [width]$100.00[/width]| = [width]$5.00[/width].\n([width]$5.00[/width] \u2212 [premium]$1.50[/premium]) \u00d7 [multiplier]100[/multiplier] \u00d7 [contracts]1[/contracts] = [total]$350.00[/total].\n\nV2 compares entry capital at two quotes.", "Bull put spread": "Credit spread \u00b7 same underlying and expiration\nBuy the $100.00 strike. Sell the $105.00 strike.\n\nEntry capital = ([width]Strike width[/width] \u2212 [premium]net credit[/premium]) \u00d7 [multiplier]shares per contract[/multiplier] \u00d7 [contracts]contracts[/contracts].\n\nWorked example\n[premium]Net credit[/premium] = [premium]$4.00[/premium] \u2212 [premium]$1.50[/premium] = [premium]$2.50[/premium].\n[width]Strike width[/width] = |[width]$100.00[/width] \u2212 [width]$105.00[/width]| = [width]$5.00[/width].\n([width]$5.00[/width] \u2212 [premium]$2.50[/premium]) \u00d7 [multiplier]100[/multiplier] \u00d7 [contracts]1[/contracts] = [total]$250.00[/total].\n\nV2 compares entry capital at two quotes.", "Iron Condor": "Same underlying and expiration\nBuy put at $90.00\nSell put at $95.00\nSell call at $105.00\nBuy call at $110.00\n\nEntry capital = ([width]larger wing width[/width] \u2212 [premium]net credit[/premium]) \u00d7 [multiplier]shares per contract[/multiplier] \u00d7 [contracts]sets[/contracts].\n\nWorked example\n([width]$5.00[/width] \u2212 [premium]$2.00[/premium]) \u00d7 [multiplier]100[/multiplier] \u00d7 [contracts]1[/contracts] = [total]$300.00[/total].\n\nV2 compares hypothetical entry capital at two quotes.", "Straddle": "Same underlying and expiration\nBuy put at $100.00\nBuy call at $100.00\n\nEntry capital = [premium]net debit[/premium] \u00d7 [multiplier]shares per contract[/multiplier] \u00d7 [contracts]sets[/contracts].\n\nWorked example\n[premium]$2.00[/premium] \u00d7 [multiplier]100[/multiplier] \u00d7 [contracts]1[/contracts] = [total]$200.00[/total].\n\nV2 compares hypothetical entry capital at two quotes.", "Strangle": "Same underlying and expiration\nBuy put at $95.00\nBuy call at $105.00\n\nEntry capital = [premium]net debit[/premium] \u00d7 [multiplier]shares per contract[/multiplier] \u00d7 [contracts]sets[/contracts].\n\nWorked example\n[premium]$2.00[/premium] \u00d7 [multiplier]100[/multiplier] \u00d7 [contracts]1[/contracts] = [total]$200.00[/total].\n\nV2 compares hypothetical entry capital at two quotes.", "Call butterfly": "Same underlying and expiration\nBuy call at $95.00\nSell call at $100.00\nSell call at $100.00\nBuy call at $105.00\n\nEntry capital = [premium]net debit[/premium] \u00d7 [multiplier]shares per contract[/multiplier] \u00d7 [contracts]sets[/contracts].\n\nWorked example\n[premium]$2.00[/premium] \u00d7 [multiplier]100[/multiplier] \u00d7 [contracts]1[/contracts] = [total]$200.00[/total].\n\nV2 compares hypothetical entry capital at two quotes.", "Put butterfly": "Same underlying and expiration\nBuy put at $95.00\nSell put at $100.00\nSell put at $100.00\nBuy put at $105.00\n\nEntry capital = [premium]net debit[/premium] \u00d7 [multiplier]shares per contract[/multiplier] \u00d7 [contracts]sets[/contracts].\n\nWorked example\n[premium]$2.00[/premium] \u00d7 [multiplier]100[/multiplier] \u00d7 [contracts]1[/contracts] = [total]$200.00[/total].\n\nV2 compares hypothetical entry capital at two quotes.", "Call condor": "Same underlying and expiration\nBuy call at $90.00\nSell call at $95.00\nSell call at $100.00\nBuy call at $105.00\n\nEntry capital = [premium]net debit[/premium] \u00d7 [multiplier]shares per contract[/multiplier] \u00d7 [contracts]sets[/contracts].\n\nWorked example\n[premium]$2.00[/premium] \u00d7 [multiplier]100[/multiplier] \u00d7 [contracts]1[/contracts] = [total]$200.00[/total].\n\nV2 compares hypothetical entry capital at two quotes.", "Put condor": "Same underlying and expiration\nBuy put at $90.00\nSell put at $95.00\nSell put at $100.00\nBuy put at $105.00\n\nEntry capital = [premium]net debit[/premium] \u00d7 [multiplier]shares per contract[/multiplier] \u00d7 [contracts]sets[/contracts].\n\nWorked example\n[premium]$2.00[/premium] \u00d7 [multiplier]100[/multiplier] \u00d7 [contracts]1[/contracts] = [total]$200.00[/total].\n\nV2 compares hypothetical entry capital at two quotes."}}</script>
+<script>
+const meta = JSON.parse(document.getElementById("data").textContent);
+const {ROWS, COMBINATIONS, STRATEGIES, REVIEW_INPUTS, OPTION_MULTIPLIER: multiplier,
+  SHORT_OPTION_RATE: optionRate, SHORT_OPTION_FLOOR: floorRate} = meta;
+const verticals = ["Debit Spread", "Credit Spread"];
+const singleType = ["Butterfly", "Condor"];
+const hasOwn = (object, key) => Object.hasOwn(object, key);
+const money = new Intl.NumberFormat("en-US", {style:"currency",currency:"USD"});
+const cash = value => money.format(value === 0 ? 0 : value);
+const percent = value => Math.round(value * 100) + "%";
+const rnd = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+const pick = items => items[rnd(0, items.length - 1)];
+const round = value => Math.round(value * 100) / 100;
+
+function randomHolding(isLong, kind, selectedType) {
+  const move = (price, lo, hi) => price + pick([-1, 1]) * rnd(lo, hi);
+  if (kind === "Stock") {
+    const start = isLong ? rnd(30,85) : rnd(25,60);
+    return isLong ? [rnd(2,6)*100,start,pick([50,70]),move(start,3,15)]
+      : [rnd(4,10)*50,start,pick([30,50]),move(start,3,12)];
+  }
+  if (!STRATEGIES.includes(kind)) {
+    const strike = rnd(8,20)*5, spot = strike+rnd(-12,12), next = move(spot,2,8);
+    const premium = price => Math.max(0, kind === "Call" ? price-strike : strike-price)+rnd(1,15)/4;
+    return [rnd(1,5),premium(spot),Math.round(optionRate*100),premium(next),strike,spot,next];
+  }
+  const count = rnd(1,3), strike = rnd(9,18)*5, width = pick([5,10]);
+  if (kind === "Covered Call") {
+    const spot = strike+rnd(-6,6), next = move(spot,1,8);
+    const premium = price => Math.max(0,price-strike)+rnd(2,8)/4;
+    return [count,spot,70,next,strike,premium(spot),premium(next)];
+  }
+  const option = selectedType === "Either" || !selectedType ? pick(["Call","Put"]) : selectedType;
+  if (hasOwn(COMBINATIONS,kind)) {
+    const offsets = {Butterfly:[0,1,1,2],Condor:[0,1,2,3],"Iron Condor":[0,1,2,3],
+      Straddle:[0,0],Strangle:[0,2]}[kind];
+    const limit = offsets.length === 4 ? width*4-1 : 40;
+    const type = singleType.includes(kind) ? option : kind === "Iron Condor" ? "Credit" : "Debit";
+    return [count,rnd(2,limit)/4,type,rnd(2,limit)/4,...offsets.map(i => strike+i*width)];
+  }
+  const longFirst = (option === "Call") === (kind === "Debit Spread");
+  const strikes = longFirst ? [strike,strike+width] : [strike+width,strike];
+  return [count,rnd(2,width*4-1)/4,option,rnd(2,width*4-1)/4,...strikes];
+}
+
+function holdingQuestions(holding, isLong, kind) {
+  const [quantity,start,rate,next,...terms] = holding;
+  const units = quantity * multiplier;
+  const questions = [];
+  const add = (row,label,value,math) => questions.push({row,label,value:round(value),math});
+  let impact;
+  if (kind === "Stock") {
+    const side = isLong ? "Long" : "Short";
+    const ratio = (isLong ? rate : 100+rate)/100;
+    const label = isLong ? "Loan Value" : "Margin Requirement";
+    const first = quantity*start, last = quantity*next;
+    const oldRequired = first*ratio, newRequired = last*ratio;
+    add(4,"Starting Market Value ("+side+")",first,quantity+" × "+start);
+    add(5,"Starting "+label+" ("+side+")",oldRequired,cash(first)+" × "+percent(ratio));
+    add(6,"New Market Value ("+side+")",last,quantity+" × "+next);
+    add(7,"New "+label+" ("+side+")",newRequired,cash(last)+" × "+percent(ratio));
+    if (!isLong) add(8,"Original Short Sale Proceeds",first,quantity+" × "+start);
+    impact = isLong ? newRequired-oldRequired : oldRequired-newRequired;
+    add(9,"Margin Impact ("+side+")",impact,isLong ? cash(newRequired)+" − "+cash(oldRequired) : cash(oldRequired)+" − "+cash(newRequired));
+  } else if (kind === "Covered Call") {
+    const [strike,oldPremium,newPremium] = terms;
+    const oldLoan = Math.min(start,strike)*units*rate/100, newLoan = Math.min(next,strike)*units*rate/100;
+    add(4,"Starting Covered Stock Value",start*units,start+" × "+units);
+    add(5,"Starting Capped Loan Value",oldLoan,"min("+start+", "+strike+") × "+units+" × "+rate+"%");
+    add(6,"New Covered Stock Value",next*units,next+" × "+units);
+    add(7,"New Capped Loan Value",newLoan,"min("+next+", "+strike+") × "+units+" × "+rate+"%");
+    add(8,"Original Covered Call Premium",oldPremium*units,oldPremium+" × "+units);
+    add(17,"Starting Buy-Write Cash Required",(start-oldPremium)*units-oldLoan,"("+start+" − "+oldPremium+") × "+units+" − "+cash(oldLoan));
+    add(18,"New Buy-Write Cash Required",(next-newPremium)*units-newLoan,"("+next+" − "+newPremium+") × "+units+" − "+cash(newLoan));
+    impact = newLoan-oldLoan;
+    add(9,"Covered Call Impact",impact,cash(newLoan)+" − "+cash(oldLoan));
+  } else if (STRATEGIES.includes(kind)) {
+    const credit = kind === "Credit Spread" || kind === "Iron Condor";
+    const width = kind === "Iron Condor" ? Math.max(terms[1]-terms[0],terms[3]-terms[2])
+      : verticals.includes(kind) ? Math.abs(terms[0]-terms[1]) : 0;
+    if (kind === "Iron Condor") add(16,"Iron Condor Wing Width",width,
+      "max("+terms[1]+" − "+terms[0]+", "+terms[3]+" − "+terms[2]+")");
+    else if (verticals.includes(kind)) add(16,"Spread Width",width,"|"+terms[0]+" − "+terms[1]+"|");
+    const capital = premium => (credit ? width-premium : premium)*units;
+    for (const [row,timing,price] of [[4,"Starting",start],[6,"New",next]]) {
+      add(row,timing+" Net Option Amount",price*units,price+" × "+units);
+      add(row+1,timing+" "+kind+" Capital",capital(price),
+        (credit ? "("+width+" − "+price+")" : price)+" × "+units);
+    }
+    impact = capital(start)-capital(next);
+    add(9,kind+" Impact",impact,cash(capital(start))+" − "+cash(capital(next)));
+  } else {
+    const [strike,oldSpot,newSpot] = terms;
+    const premiumMath = price => quantity+" × "+multiplier+" × "+price;
+    add(4,"Starting Option Value",start*units,premiumMath(start));
+    if (isLong) {
+      add(5,"Purchase Premium Paid",start*units,premiumMath(start));
+      add(6,"New Option Value",next*units,premiumMath(next));
+      impact = 0;
+      add(9,"Margin Impact (Long Option)",impact,"Change in loan value");
+    } else {
+      const required = (price,spot) => {
+        const value = price*units, base = spot*units*optionRate;
+        const deduction = Math.max(0,kind === "Call" ? strike-spot : spot-strike)*units;
+        const floor = (kind === "Call" ? spot : strike)*units*floorRate;
+        return [value+Math.max(base-deduction,floor),cash(value)+" + max("+cash(base)+" − "+cash(deduction)+", "+cash(floor)+")"];
+      };
+      const [oldReq,oldMath] = required(start,oldSpot), [newReq,newMath] = required(next,newSpot);
+      add(5,"Starting "+kind+" Margin Requirement",oldReq,oldMath);
+      add(6,"New Option Value",next*units,premiumMath(next));
+      add(7,"New "+kind+" Margin Requirement",newReq,newMath);
+      add(8,"Original Option Premium Received",start*units,premiumMath(start));
+      impact = oldReq-newReq;
+      add(9,"Margin Impact (Short Option)",impact,cash(oldReq)+" − "+cash(newReq));
+    }
+  }
+  return {questions,impact:round(impact)};
+}
+
+function scenarioQuestions(holdings, positions) {
+  let longs = 0, shorts = 0;
+  const impacts = [];
+  const questions = holdings.flatMap((holding,col) => {
+    const [isLong,kind] = positions[col];
+    const heading = STRATEGIES.includes(kind) ? kind : (isLong ? "Long "+ ++longs : "Short "+ ++shorts)+" "+kind;
+    const result = holdingQuestions(holding,isLong,kind);
+    impacts.push(result.impact);
+    return result.questions.map(question => ({...question,col:col+1,heading}));
+  });
+  questions.push({row:10,col:1,label:"Net Margin Impact",heading:"Combined",
+    value:round(impacts.reduce((sum,value)=>sum+value,0)),
+    math:impacts.map(value=>value < 0 ? "("+cash(value)+")" : cash(value)).join(" + ")});
+  return questions;
+}
+
+function parseAnswer(input) {
+  let source = input.trim().replace(/^=\s*/,"");
+  if (!source || source.length > 200) throw Error();
+  if (!input.trim().startsWith("=")) {
+    const plain = source.replace(/[$,]/g,"");
+    if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(plain) && Number.isFinite(Number(plain))) return Number(plain);
+  }
+  const tokenRE = /\s*(?:(\d+\.?\d*|\.\d+)(e[+-]?\d+)?|([()+*/-]))/iy;
+  let offset = 0, part;
+  const read = () => {
+    if (offset >= source.length) { part = null; return; }
+    tokenRE.lastIndex = offset;
+    const match = tokenRE.exec(source);
+    if (!match) throw Error();
+    offset = tokenRE.lastIndex;
+    part = match[3] || Number(match[1]+(match[2] || ""));
+  };
+  function atom() {
+    const token = part;
+    if (typeof token === "number") { read(); return token; }
+    if (token === "+" || token === "-") { read(); return (token === "-" ? -1 : 1)*atom(); }
+    if (token === "(") {
+      read();
+      const value = sum();
+      if (part !== ")") throw Error();
+      read();
+      return value;
+    }
+    throw Error();
+  }
+  function product() {
+    let value = atom();
+    while (part === "*" || part === "/") {
+      const op = part; read(); const right = atom();
+      value = op === "*" ? value*right : value/right;
+      if (!Number.isFinite(value)) throw Error();
+    }
+    return value;
+  }
+  function sum() {
+    let value = product();
+    while (part === "+" || part === "-") {
+      const op = part; read(); value += (op === "-" ? -1 : 1)*product();
+    }
+    return value;
+  }
+  read();
+  const result = sum();
+  if (part !== null || !Number.isFinite(result)) throw Error();
+  return result;
+}
+
+const $ = id => document.getElementById(id);
+function element(tag,text,className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function select(values,initial,label) {
+  const control = element("select");
+  control.setAttribute("aria-label",label);
+  for (const value of values) control.append(new Option(value,value));
+  control.value = initial;
+  return control;
+}
+const countFields = [], typeFields = new Map();
+for (const kind of ["Stock","Call","Put"]) {
+  $("counts").append(element("span",kind));
+  for (const side of [true,false]) {
+    const control = select([0,1,2,3,4,5,6],kind === "Stock" ? 1 : 0,(side ? "Long " : "Short ")+kind);
+    countFields.push({control,side,kind});
+    $("counts").append(control);
+  }
+}
+for (const kind of STRATEGIES) {
+  const wrapper = element("label",undefined,"strategy");
+  const control = select([0,1,2,3,4,5,6],0,kind+" count");
+  wrapper.append(element("span",kind),control);
+  countFields.push({control,side:true,kind});
+  if (verticals.includes(kind) || singleType.includes(kind)) {
+    const types = select(["Either","Call","Put"],singleType.includes(kind) ? "Call" : "Either",kind+" option type");
+    wrapper.append(types);
+    typeFields.set(kind,types);
+  }
+  $("strategies").append(wrapper);
+}
+const keyboard = [["Skip",null],["+", "+"],["−","-"],["×","*"],["÷","/"],["(","("],[")",")"]];
+for (const [label,token] of keyboard) {
+  const button = element("button",label);
+  button.addEventListener("click",() => token === null ? record(questions[index].value,null) : insert(token));
+  $("keys").append(button);
+}
+let positions=[], spreadTypes=new Map(), scenarios=[], scenario=0, index=0, questions=[], answers=[], graded=false;
+let cellQuestions = new Map(), cellElements = new Map(), activeCell;
+
+function newQuiz() {
+  const requested = countFields
+    .slice().sort((a,b) => Number(STRATEGIES.includes(a.kind))-Number(STRATEGIES.includes(b.kind)) || Number(b.side)-Number(a.side))
+    .flatMap(({control,side,kind})=>Array.from({length:Number(control.value)},()=>[side,kind]));
+  if (requested.length < 1 || requested.length > 6) {
+    $("setup-error").textContent = "Choose 1 to 6 positions or strategies total.";
+    return;
+  }
+  $("setup-error").textContent = "";
+  positions = requested;
+  spreadTypes = new Map([...typeFields].map(([kind,control])=>[kind,control.value]));
+  generateQuiz();
+}
+function generateQuiz() {
+  scenarios = [];
+  const seen = new Set();
+  while (scenarios.length < meta.SCENARIO_COUNT) {
+    const holdings = positions.map(([side,kind])=>randomHolding(side,kind,spreadTypes.get(kind)));
+    const signature = JSON.stringify(holdings);
+    if (!seen.has(signature)) { seen.add(signature); scenarios.push(holdings); }
+  }
+  scenario = 0;
+  loadScenario();
+}
+function loadScenario() {
+  questions = scenarioQuestions(scenarios[scenario],positions);
+  cellQuestions = new Map(questions.map((question,i)=>[question.row+":"+question.col,i]));
+  answers = [];
+  index = 0;
+  graded = false;
+  $("feedback").textContent = "";
+  $("scenario").textContent = "Scenario "+(scenario+1)+" of "+scenarios.length;
+  $("scenario-note").textContent = hasEntryCapital() ?
+    "Spread and multi-leg impacts compare hypothetical entry capital at two quotes." : "";
+  buildTable();
+  renderPrompt(false);
+}
+function hasEntryCapital() {
+  return positions.some(([,kind])=>verticals.includes(kind)||hasOwn(COMBINATIONS,kind));
+}
+function holdingInputs(holding,side,kind) {
+  const [quantity,start,rate,next,...terms] = holding;
+  const inputs = new Map([[0,[String(quantity),quantity]],[1,[cash(start),start]],[3,[cash(next),next]]]);
+  const dollar = (row,value,label="") => inputs.set(row,[label+cash(value),value]);
+  const rateInput = row => inputs.set(row,[rate+"%", !side && kind === "Stock" ? String(rate/100).replace(/^0/,"") : rate/100]);
+  if (kind === "Stock") rateInput(2);
+  else {
+    inputs.set(14,[String(multiplier),multiplier]);
+    if (kind === "Covered Call") {
+      rateInput(2); dollar(11,terms[0]); dollar(19,terms[1]); dollar(20,terms[2]);
+    } else if (hasOwn(COMBINATIONS,kind)) {
+      inputs.set(2,[singleType.includes(kind) ? rate+" debit" : "Net "+rate.toLowerCase()]);
+      COMBINATIONS[kind].forEach((leg,i)=>dollar(21+i,terms[i],(singleType.includes(kind) ? leg.replace("call",rate.toLowerCase()) : leg)+" "));
+    } else if (verticals.includes(kind)) {
+      inputs.set(2,[rate+(kind === "Debit Spread" ? " debit" : " credit")]);
+      dollar(11,terms[0]); dollar(12,terms[1]);
+    } else {
+      dollar(11,terms[0]); dollar(12,terms[1]); dollar(13,terms[2]);
+      if (side) inputs.set(2,["Paid in full"]);
+      else { rateInput(2); inputs.set(15,[percent(floorRate),floorRate]); }
+    }
+  }
+  return inputs;
+}
+function buildTable() {
+  const table = $("table");
+  table.replaceChildren();
+  cellElements = new Map();
+  activeCell = undefined;
+  const kinds = positions.map(([,kind])=>kind), has = (...list)=>list.some(kind=>kinds.includes(kind));
+  const rows = [0,1,2,3];
+  if (has("Call","Put","Covered Call",...verticals)) rows.push(11,12,13);
+  if (kinds.some(kind=>kind!=="Stock")) rows.push(14);
+  if (has("Call","Put")) rows.push(15);
+  if (has("Covered Call")) rows.push(19,20);
+  const legCount = Math.max(0,...kinds.map(kind=>COMBINATIONS[kind]?.length || 0));
+  for (let leg=0;leg<legCount;leg++) rows.push(21+leg);
+  rows.push(4,5,6,7);
+  if (has(...verticals,"Iron Condor")) rows.push(16);
+  if (has("Covered Call")) rows.push(17,18);
+  rows.push(8,9,10);
+  const headings = positions.map((_,i)=>questions.find(question=>question.col===i+1).heading);
+  const head = element("thead"), titleRow = element("tr");
+  for (const title of ["Worksheet",...headings]) {
+    const th = element("th",title);
+    th.scope="col";
+    titleRow.append(th);
+  }
+  head.append(titleRow);
+  const body = element("tbody");
+  const inputs = scenarios[scenario].map((holding,i)=>holdingInputs(holding,...positions[i]));
+  for (const row of rows) {
+    const tr = element("tr");
+    const label = element("th",ROWS[row],ROWS[row].startsWith("Starting") ? "starting" : ROWS[row].startsWith("New") ? "new" : "");
+    label.scope="row";
+    tr.append(label);
+    for (let col=1; col<=(row===10 ? 1 : positions.length); col++) {
+      const td = element("td",undefined,label.className);
+      if (row===10) td.colSpan=positions.length;
+      const questionIndex = cellQuestions.get(row+":"+col), input = inputs[col-1].get(row);
+      if (questionIndex !== undefined) cellElements.set(questionIndex,td);
+      else if (input?.length>1) {
+        const button = element("button",input[0]);
+        button.setAttribute("aria-label",headings[col-1]+" "+ROWS[row]+": "+input[0]);
+        button.onclick = () => insert(input[1]);
+        td.append(button);
+      } else td.textContent = input?.[0] || "—";
+      tr.append(td);
+    }
+    body.append(tr);
+  }
+  table.append(head,body);
+}
+function updateCell(i) {
+  const td = cellElements.get(i), answer = answers[i];
+  td.replaceChildren();
+  td.classList.remove("correct","wrong","skipped");
+  if (!answer) return;
+  const button = element("button",cash(answer.value));
+  button.onclick = ()=>graded ? selectReview(i) : insert(answer.value);
+  if (graded) td.classList.add(status(i));
+  td.append(button);
+}
+function insert(token) {
+  const entry=$("answer");
+  if (graded) return;
+  const start=entry.selectionStart ?? entry.value.length, end=entry.selectionEnd ?? start;
+  entry.setRangeText(String(token),start,end,"end");
+  entry.focus();
+}
+function renderPrompt(prefill,focus=true) {
+  const q=questions[index];
+  activeCell?.classList.remove("active");
+  activeCell=cellElements.get(index);
+  activeCell.classList.add("active");
+  $("progress").textContent=q.heading+" · "+(index+1)+" of "+questions.length;
+  $("question").textContent=q.label;
+  $("answer").disabled=false;
+  $("answer").value=prefill ? answers[index]?.entry || "" : "";
+  $("submit").textContent="Submit answer";
+  $("previous").disabled=index===0;
+  $("hint").hidden=false;
+  $("review").hidden=true;
+  for (const button of $("keys").children) button.disabled=false;
+  if (focus) { $("answer").focus({preventScroll:true}); $("answer").select(); }
+}
+function submit() {
+  if (graded) {
+    if (scenario+1===scenarios.length) generateQuiz();
+    else { scenario++; loadScenario(); }
+    return;
+  }
+  const entry=$("answer").value.trim();
+  try { record(parseAnswer(entry),entry); }
+  catch { $("feedback").textContent="Enter a dollar amount or a valid formula."; }
+}
+function record(value,entry) {
+  if (graded) return;
+  answers[index]={value,entry};
+  updateCell(index);
+  $("feedback").textContent=(entry === null ? "Skipped" : entry.replace(/^=/,""))+" = "+cash(value);
+  if (index===questions.length-1) grade();
+  else { index++; renderPrompt(true); }
+}
+function previous() {
+  if ($("previous").disabled) return;
+  if (graded) {
+    graded=false;
+    for (let i=0;i<questions.length;i++) updateCell(i);
+  } else index--;
+  delete answers[index];
+  updateCell(index);
+  $("feedback").textContent="";
+  renderPrompt(false);
+}
+function status(i) {
+  if (answers[i].entry===null) return "skipped";
+  const expected=questions[i].value;
+  return Math.abs(answers[i].value-expected)<1e-8 ? "correct" : "wrong";
+}
+function grade() {
+  graded=true;
+  activeCell.classList.remove("active");
+  activeCell=undefined;
+  const key=$("key");
+  key.replaceChildren();
+  const states=questions.map((q,i) => {
+    const state=status(i);
+    key.append(new Option(({correct:"Correct",wrong:"Review",skipped:"Skipped"})[state]+" · "+q.heading+" · "+q.label,i));
+    updateCell(i);
+    return state;
+  });
+  const score=states.filter(state=>state==="correct").length;
+  $("progress").textContent="Scenario complete";
+  $("question").textContent="Score "+score+"/"+questions.length;
+  $("answer").disabled=true;
+  $("submit").textContent=scenario+1===scenarios.length ? "Restart quiz" : "Next scenario";
+  $("hint").hidden=true;
+  $("review").hidden=false;
+  for (const button of $("keys").children) button.disabled=true;
+  const first=states.findIndex(state=>state!=="correct");
+  selectReview(first<0 ? 0 : first);
+}
+function selectReview(i) {
+  $("key").selectedIndex=i;
+  showReview();
+}
+function showReview() {
+  const i=$("key").selectedIndex, q=questions[i], answer=answers[i];
+  let outcome="";
+  if (q.row===10) outcome=hasEntryCapital() ? "\n\nIncludes changes in hypothetical entry capital." :
+    q.value<0 ? "\n\nScenario deficiency: "+cash(-q.value) : "\n\nMargin excess: "+cash(q.value);
+  $("detail").textContent=(answer.entry===null ? "Skipped" : "Your answer: "+cash(answer.value))+
+    "\nCorrect answer: "+cash(q.value)+"\n"+q.math+" = "+cash(q.value)+"\n\n"+(REVIEW_INPUTS[q.label]||"")+outcome;
+}
+$("key").onchange=showReview;
+$("clear").onclick=()=>{ countFields.forEach(({control})=>{control.value=0;}); $("setup-error").textContent=""; };
+$("start").onclick=newQuiz;
+$("submit").onclick=submit;
+$("previous").onclick=previous;
+$("answer").onkeydown=event=>{if (event.key==="Enter") {event.preventDefault(); submit();}};
+const categories={
+  "Debit spreads":["Bull call spread","Bear put spread"],
+  "Credit spreads":["Bear call spread","Bull put spread"],
+  "Multi-leg strategies":["Call butterfly","Put butterfly","Call condor","Put condor","Iron Condor","Straddle","Strangle"]
+};
+const grouped=new Set(Object.values(categories).flat());
+function showTopic(topic) {
+  const body=$("topic-body");
+  body.replaceChildren(element("h2",topic));
+  const text=meta.reference[topic];
+  let offset=0;
+  body.append("\n");
+  for (const match of text.matchAll(/\[(\w+)\](.*?)\[\/\1\]/g)) {
+    body.append(text.slice(offset,match.index),element("strong",match[2],match[1]));
+    offset=match.index+match[0].length;
+  }
+  body.append(text.slice(offset));
+}
+function topicButton(topic) {
+  const button=element("button",topic);
+  button.onclick=()=>showTopic(topic);
+  return button;
+}
+for (const topic of Object.keys(meta.reference)) if (!grouped.has(topic)) $("topics").append(topicButton(topic));
+for (const [name,topics] of Object.entries(categories)) {
+  const section=element("details");
+  section.open=true;
+  section.append(element("summary",name),...topics.filter(topic=>hasOwn(meta.reference,topic)).map(topicButton));
+  $("topics").append(section);
+}
+$("reference").onclick=()=>{showTopic("Long stock");$("ref-dialog").showModal();};
+$("ref-close").onclick=()=>$("ref-dialog").close();
+newQuiz();
+
+</script>
+</body>
+</html>

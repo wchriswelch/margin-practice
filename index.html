@@ -4,18 +4,182 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Margin Practice V2</title>
+<title>Margin Practice V3</title>
 <style>
 :root{font:16px/1.5 system-ui,sans-serif;color:#172b41;background:#eef3f5;--accent:#006658;--line:#d8e4e7}
 *{box-sizing:border-box}body{margin:0}header{background:#142c3e;color:white;padding:20px clamp(16px,4vw,52px);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:clamp(1.35rem,4vw,2rem)}h2{font-size:1.1rem}button,input,select{font:inherit;color:inherit}button,select,input{border:1px solid #a2b4bd;border-radius:7px;background:white}button{padding:7px 12px;cursor:pointer}button:hover{border-color:var(--accent);background:#e6f5ef}button:disabled{cursor:default;opacity:.55}button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:650}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #008975;outline-offset:2px}
 main{max-width:1600px;margin:auto;padding:20px clamp(12px,3vw,42px);display:grid;gap:16px}.panel{border:1px solid var(--line);background:white;border-radius:12px;padding:16px;min-width:0}.setup{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}.setup h2{margin-bottom:6px}.counts{display:grid;gap:5px 10px;align-items:center;grid-template-columns:auto auto auto}.strategies{display:grid;grid-template-columns:repeat(2,max-content);gap:5px 12px}.strategy{display:flex;align-items:center;gap:5px;justify-content:space-between}.setup label,.setup span{font-size:.875rem}.setup select{padding:1px 4px}.actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.message{color:#9b2438;font-size:.875rem}.work{display:grid;grid-template-columns:minmax(245px,300px) minmax(0,1fr);gap:16px;align-items:start}.prompt{display:grid;gap:10px}.hint,.progress,.note{font-size:.875rem;color:#425d6d}.prompt input{width:100%;padding:9px 12px;font-variant-numeric:tabular-nums}#feedback{min-height:1.4em}.sheet{overflow-x:auto;padding:0}.sheet table{width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}.sheet th,.sheet td{border-bottom:1px solid var(--line);padding:6px 9px;white-space:nowrap;text-align:right}.sheet thead th{background:#142c3e;color:white}.sheet tbody th{text-align:left;font-weight:550}.sheet thead th:first-child{text-align:left}.sheet tr:nth-child(even){background:#f4f7f9}.sheet td button{padding:2px 4px;border:0;background:none;white-space:nowrap}.starting{color:#087080}.new{color:#963180}.sheet td.active{outline:2px solid var(--accent);outline-offset:-2px;background:#e9faf3}.correct{background:#ddf3e6}.wrong{background:#fbe3e7}.skipped{background:#fff0cf}.keys{justify-content:flex-end;padding:10px 12px}.keys button{min-width:34px}.note{padding:0 12px 10px}.review{display:grid;gap:7px}.review select{width:100%;padding:5px}.review p{white-space:pre-line}.reference{border:1px solid var(--line);border-radius:12px;padding:18px;width:min(780px,calc(100% - 24px));color:inherit}.reference::backdrop{background:#172b4170}.reference .body{display:grid;grid-template-columns:170px 1fr;gap:14px;margin-top:12px}.reference nav{max-height:55vh;overflow:auto}.reference nav button{display:block;width:100%;text-align:left;margin:2px 0}.reference summary{cursor:pointer;font-weight:bold}.reference article{white-space:pre-wrap;max-height:55vh;overflow:auto}.reference article strong{font-weight:700}.reference .premium{color:#a02a8b}.reference .width{color:#087c89}.reference .multiplier{color:#3759a0}.reference .contracts{color:#895415}.reference .rate{color:#315f37}.reference .floor{color:#934139}.reference .strike{color:#68469a}.reference .otm{color:#596425}
 [hidden]{display:none!important}@media(max-width:780px){.work{grid-template-columns:1fr}.strategies{grid-template-columns:1fr}.reference .body{grid-template-columns:1fr}.reference nav{max-height:24vh}}
 header button{color:#142c3e}
+
+.app-shell{gap:16px;padding-block:14px}
+.app-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.app-tabs button{background:transparent;border-color:#527186;color:#e5edf5}
+.app-tabs button[aria-pressed="true"]{background:#fff;border-color:#fff;color:#162e47;font-weight:650}
+.app-tabs button:hover{background:#334e64;color:#fff}
+.wi{max-width:1260px;gap:12px}
+.wi h2{font-size:clamp(1.45rem,3vw,2rem)}
+.wi h3,.wi-dialog h3{margin:0;font-size:1.05rem;line-height:1.4}
+.wi-title{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.wi-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#8ca2b5;border:1px solid #cfdae4;border-radius:12px;overflow:hidden}
+.wi-summary>div{display:grid;gap:4px;background:#172d49;color:#e1ebf5;padding:12px 16px}
+.wi-summary strong{color:white;font-size:clamp(1.12rem,3.1vw,2rem);line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wi-summary strong.bad{color:#ffc2bf}.wi-summary strong.good{color:#a7e6cc}
+.wi-status{grid-column:1/-1;margin:0;padding:8px 12px;background:#e6eef7;color:#314e67}
+.wi-status.warning{background:#fff0d9;color:#764810}
+.wi-panel{min-width:0;background:white;border:1px solid #d4e0e8;border-radius:12px;padding:12px 14px}
+.wi-account{display:flex;flex-wrap:wrap;align-items:end;gap:10px 16px;margin-top:12px}
+.wi-account label{display:grid;gap:3px;font-size:.875rem}
+.wi-account input{width:10.7rem;max-width:100%;padding:5px 8px}
+.wi-example-label,.wi-hint{font-size:.875rem;color:#425d6d}
+.wi-example-label{margin-bottom:3px}
+.wi-hint{margin-top:7px}
+.wi-hint:empty{display:none}
+.wi-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wi-actions button,.wi-account button{font-size:.875rem}
+.wi-holding-actions{margin-top:8px}
+.wi-scroll{overflow:auto;max-height:320px;margin-top:9px;border:1px solid #d4e0e8;border-radius:7px}
+.wi-table{min-width:100%;font-size:.9rem;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.wi-table th,.wi-table td{padding:6px 9px;border-bottom:1px solid #e5edf2;white-space:nowrap;text-align:left}
+.wi-table thead th{background:#e9eff6;color:#253e5d;position:sticky;top:0}
+.wi-table tbody tr:nth-child(even){background:#f5f8fb}
+.wi-table tbody tr.selected-row{background:#dcebf8}
+.wi-table tbody tr:last-child td{border-bottom:0}
+.wi-table .wi-pick{max-width:100%;border:0;padding:3px 2px;background:transparent;font-weight:650;text-align:left}
+.wi-table .wi-pick:hover,.wi-table .wi-pick[aria-pressed="true"]{color:#095b72;text-decoration:underline}
+.wi-table input{padding:4px 5px;width:6rem;text-align:right;border-color:transparent;background:transparent;border-radius:5px}
+.wi-table input:hover,.wi-table input:focus{border-color:#9ab1c2;background:white}
+.wi-qty{display:flex;align-items:center;gap:2px}
+.wi-qty button{padding:0;width:1.75rem;height:1.75rem}
+.wi-qty input{width:3.4rem;text-align:center}
+.wi-strategies select{padding:4px 8px}
+.wi-strategy-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:7px;margin-top:8px;max-height:190px;overflow:auto}
+.wi-strategy{display:grid;text-align:left;gap:1px;background:#e9edf5;color:#334c6b;border-color:transparent}
+.wi-strategy span{font-weight:400;font-size:.875rem}
+.wi-strategy.covered{background:#e3f1ef;color:#155750}.wi-strategy.warning{background:#fff0d9;color:#764810}
+.wi-strategy:hover{background:#f3f7fa}
+.wi-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.wi-dialog{padding:0;width:min(590px,calc(100% - 24px));max-height:90vh;max-height:90dvh;border:1px solid #aec0ce;border-radius:12px;color:#172d49}
+.wi-dialog::backdrop{background:#172b4170}
+.wi-dialog-heading{background:#172d49;color:white;padding:14px 17px}
+.wi-dialog-heading h2{font-size:1.3rem}
+.wi-dialog-heading p{color:#dce8f5;margin-top:3px;font-size:.9rem}
+.wi-dialog-body{padding:12px 17px}
+.wi-dialog-footer{display:flex;justify-content:flex-end;gap:6px;padding:10px 17px;border-top:1px solid #e5edf2}
+.wi-fields{display:grid;gap:7px}
+.wi-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px;align-items:center}
+.wi-field input:not([type="checkbox"]),.wi-field select{width:100%;padding:5px 8px;min-width:0}
+.wi-field input[type="checkbox"]{justify-self:start;width:18px;height:18px}
+.wi-field input:disabled,.wi-field select:disabled{background:#eff3f7;color:#53687b}
+.wi-inline{display:flex;gap:5px}.wi-inline button{white-space:nowrap}
+.wi-error{color:#9e2035;padding:0 17px 7px}.wi-error:empty{display:none}
+.wi-details{width:min(760px,calc(100% - 24px))}
+.wi-detail-nav button[aria-pressed="true"]{background:#dcebf8;border-color:#7198b5;font-weight:650}
+.wi-comparison th:not(:first-child),.wi-comparison td{text-align:right}
+.wi-comparison tbody th{font-weight:500}
+.wi-comparison tr.wi-total{background:#e7eef8;font-weight:700}
+.wi-comparison tr.wi-total th{font-weight:700}
+.wi-comparison td.bad{color:#9e2035}.wi-comparison td.good{color:#17634f}
+.wi-details .wi-status{margin-top:9px;border-radius:6px}
+.wi-notes h3{margin-top:11px}
+.wi-notes p{margin:3px 0 6px}
+@media(max-width:540px){
+  .wi{padding-inline:9px}.wi-panel{padding:9px}.wi-summary>div{padding:9px 6px}
+  .wi-summary>div span{font-size:.84rem}.wi-summary strong{font-size:1.02rem}
+  .wi-field{grid-template-columns:1fr;gap:2px}
+  .wi-table th,.wi-table td{padding-inline:6px}
+}
+
 </style>
 </head>
 <body>
-<header><h1>Margin Practice V2</h1><button id="reference">Margin Formulas</button></header>
-<main>
+<header class="app-shell"><h1>Margin Practice V3</h1><nav class="app-tabs" aria-label="App views"><button type="button" data-app="what-if" aria-pressed="true">Margin What If</button><button type="button" data-app="practice" aria-pressed="false">Margin Practice</button></nav><button id="reference" hidden>Margin Formulas</button></header>
+<main id="wi-main" class="wi">
+  <div class="wi-title"><h2>Margin What If</h2><button type="button" id="wi-details">Calculation Details</button></div>
+  <section class="wi-summary" aria-label="Margin estimate">
+    <div><span>Starting Margin Excess</span><strong id="wi-start">—</strong></div>
+    <div><span>Estimated Change</span><strong id="wi-change">—</strong></div>
+    <div><span>Projected Margin</span><strong id="wi-after">—</strong></div>
+    <p id="wi-status" class="wi-status" aria-live="polite"></p>
+  </section>
+  <section class="wi-panel">
+    <div class="wi-title"><h3>Account Summary</h3><button type="button" id="wi-clear">Clear scenario</button></div>
+    <div class="wi-account">
+      <label>Cash balance<input id="wi-cash" inputmode="decimal" autocomplete="off" value="0.00"></label>
+      <label>Margin (reported)<input id="wi-reported" inputmode="decimal" autocomplete="off"></label>
+      <label id="wi-buying-field" hidden>Buying Power (reported)<input id="wi-buying" inputmode="decimal" autocomplete="off"></label>
+      <div><div class="wi-example-label">Practice examples</div><div class="wi-actions" id="wi-examples"></div></div>
+    </div>
+    <p class="wi-hint" id="wi-example-hint"></p>
+    <p class="wi-hint">Use one currency. Include short-sale proceeds in cash. Enter reported Margin if it represents margin excess.</p>
+  </section>
+  <section class="wi-panel">
+    <div class="wi-title"><h3>Current Holdings</h3><button class="primary" type="button" id="wi-add-holding">Add holding</button></div>
+    <div class="wi-scroll"><table class="wi-table">
+      <thead><tr><th scope="col">Instrument</th><th scope="col">Side</th><th scope="col">Qty</th><th scope="col">Mark</th><th scope="col">Stock price</th><th scope="col">Base rate %</th></tr></thead>
+      <tbody id="wi-holdings"></tbody>
+    </table></div>
+    <div class="wi-actions wi-holding-actions">
+      <button type="button" id="wi-edit-holding">Edit selected</button><button type="button" id="wi-remove-holding">Remove selected</button>
+      <button type="button" id="wi-trade-selected">Trade selected</button><button type="button" id="wi-roll">Roll option</button>
+    </div>
+    <p class="wi-hint">Use − or + for quantity, or type directly into a cell.</p>
+  </section>
+  <section class="wi-panel wi-strategies" id="wi-strategies" hidden>
+    <div class="wi-title"><h3>Option Strategies</h3><label><span class="wi-sr">Strategy view</span><select id="wi-scope"><option value="current">Current</option><option value="after">After trades</option></select></label></div>
+    <div id="wi-strategy-list" class="wi-strategy-list"></div>
+  </section>
+  <section class="wi-panel">
+    <div class="wi-title"><h3>Proposed Trades</h3><button class="primary" type="button" id="wi-add-trade">Add trade</button></div>
+    <div class="wi-scroll"><table class="wi-table">
+      <thead><tr><th scope="col">Instrument</th><th scope="col">Action</th><th scope="col">Qty</th><th scope="col">Fill</th><th scope="col">Cash effect</th></tr></thead>
+      <tbody id="wi-trades"></tbody>
+    </table></div>
+    <div class="wi-actions wi-holding-actions"><button type="button" id="wi-remove-trade">Remove selected</button></div>
+  </section>
+  <p class="wi-hint">Practice estimate for stocks and standard American-style equity options. Broker order checks are separate. Scenario data stays in this browser session.</p>
+</main>
+
+<dialog class="wi-dialog" id="wi-editor" aria-labelledby="wi-editor-title">
+  <form>
+    <div class="wi-dialog-heading"><h2 id="wi-editor-title"></h2></div>
+    <div id="wi-editor-form" class="wi-dialog-body wi-fields"></div>
+    <p id="wi-editor-error" class="wi-error" role="alert"></p>
+    <div class="wi-dialog-footer"><button type="button" data-wi-close>Cancel</button><button type="submit" class="primary" id="wi-editor-save"></button></div>
+  </form>
+</dialog>
+<dialog class="wi-dialog wi-details" id="wi-details-dialog" aria-labelledby="wi-details-title">
+  <div class="wi-dialog-heading"><h2 id="wi-details-title">Calculation Details</h2><p id="wi-detail-basis"></p></div>
+  <div class="wi-dialog-body">
+    <div class="wi-actions wi-detail-nav" aria-label="Calculation sections">
+      <button type="button" data-detail="overview">Overview</button><button type="button" data-detail="holdings">Projected Holdings</button>
+      <button type="button" data-detail="offsets">Margin Offsets</button><button type="button" data-detail="assumptions">Assumptions</button>
+    </div>
+    <div id="wi-detail-overview">
+      <div class="wi-scroll"><table class="wi-table wi-comparison"><thead><tr><th scope="col">Account metric</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Change</th></tr></thead><tbody id="wi-overview-rows"></tbody></table></div>
+      <p id="wi-buying-detail" class="wi-hint" hidden></p><p id="wi-detail-warning" class="wi-status warning" hidden></p>
+    </div>
+    <div id="wi-detail-holdings" hidden>
+      <div class="wi-scroll"><table class="wi-table"><thead><tr><th scope="col">Instrument</th><th scope="col">Quantity</th><th scope="col">Mark</th><th scope="col">Market value</th></tr></thead><tbody id="wi-projection-rows"></tbody></table></div>
+    </div>
+    <div id="wi-detail-offsets" class="wi-notes" hidden><div id="wi-offset-list"></div></div>
+    <div id="wi-detail-assumptions" class="wi-notes" hidden>
+      <h3>Margin excess</h3><p>Account equity minus modeled margin requirement. Reported starting margin, when entered, is adjusted by the modeled trade change.</p>
+      <h3>Option margin offsets</h3><p>Uncovered equity options use the stock’s margin rate and a 5% floor. Offsets are paired in order of modeled relief per contract.</p>
+      <p>Calendars match a short to a later-expiring long with the same ticker, type, and strike. The matched requirement uses the positive difference between their marked values.</p>
+      <h3>Trade prices and quantities</h3><p>The comparison uses the portfolio after all proposed legs. A newly opened option uses its trade premium for valuation unless a separate price is selected.</p>
+      <p>Each option contract represents 100 shares. Trade cash effects exclude fees.</p>
+    </div>
+  </div>
+  <div class="wi-dialog-footer"><button type="button" data-wi-close>Close</button></div>
+</dialog>
+<dialog class="wi-dialog" id="wi-strategy-dialog" aria-labelledby="wi-strategy-title">
+  <div class="wi-dialog-heading"><h2 id="wi-strategy-title"></h2></div>
+  <div class="wi-dialog-body wi-notes" id="wi-strategy-body"></div>
+  <div class="wi-dialog-footer"><button type="button" data-wi-close>Close</button></div>
+</dialog>
+
+<main id="practice-main" hidden>
 <section class="panel setup" aria-label="Quiz setup">
 <div><h2>Holdings</h2><div class="counts" id="counts"><span></span><span>Long</span><span>Short</span></div></div>
 <div><h2>Strategies</h2><div class="strategies" id="strategies"></div></div>
@@ -525,6 +689,772 @@ for (const [name,topics] of Object.entries(categories)) {
 $("reference").onclick=()=>{showTopic("Long stock");$("ref-dialog").showModal();};
 $("ref-close").onclick=()=>$("ref-dialog").close();
 newQuiz();
+
+</script>
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const currency = new Intl.NumberFormat("en-CA", {style: "currency", currency: "CAD", currencyDisplay: "narrowSymbol"});
+  const money = n => currency.format(Math.abs(n) < .005 ? 0 : n);
+  const signedMoney = n => (n >= .005 ? "+" : "") + money(n);
+  const BASE = .30, FLOOR = .05, CONTRACT = 100, SHOW_REPORTED_BUYING_POWER = false;
+  const MAX_QUANTITY = 1e9;
+  const SYMBOL = /^[A-Z0-9][A-Z0-9./-]{0,19}$/;
+  const holdings = new Map(), rates = new Map();
+  let trades = [], selected = null, selectedTrade = -1, result = null, baseline = "";
+  let exampleHint = "", rollCount = 0;
+
+  const examples = {
+    Calendar: [400, "XYZ", [["Call",0,100,-1,3],["Call",2,100,1,5]], "Try closing the later long call to see the earlier short lose its margin offset."],
+    "Bull Call": [1000, "QRS", [["Call",1,95,1,7],["Call",1,105,-1,2]], "Try selling the long $95 call to see how the uncovered $105 call affects margin."],
+    "Covered Call": [0, "RST", [["Stock",0,0,100,100],["Call",1,105,-1,2]], "Try selling the shares to see how the model treats the short call once the shares are gone."],
+    "Iron Condor": [3000, "TUV", [["Put",1,90,1,1],["Put",1,95,-1,2.25],["Call",1,105,-1,2.25],["Call",1,110,1,1]], "Try closing the long $110 call, then check which offsets remain."],
+    Diagonal: [4500, "ABC", [["Call",2,100,-1,5],["Call",0,105,1,4]], "Try closing the earlier long call. The later short already has no modeled offset."],
+  };
+
+  function number(value, name, min = -1e12, max = 1e12) {
+    const normalized = String(value).trim().replace("−", "-");
+    if (!/^[+-]?\$?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)$/.test(normalized)) {
+      throw new Error(`Enter a valid ${name}.`);
+    }
+    const amount = Number(normalized.replace(/[$,]/g, ""));
+    if (!Number.isFinite(amount) || amount < min || amount > max) throw new Error(`Enter a valid ${name}.`);
+    return amount;
+  }
+  function quantity(value, minimum = -MAX_QUANTITY) {
+    const text = String(value).trim().replace("−", "-");
+    if (!/^[+-]?\d{1,10}$/.test(text) || Number(text) < minimum || Number(text) > MAX_QUANTITY) {
+      throw new Error("Enter a valid whole quantity.");
+    }
+    return Number(text);
+  }
+  function validDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(value + "T00:00:00Z");
+    return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+  }
+  const key = h => [h.symbol, h.kind, h.expiry || "", h.strike || 0].join("|");
+  const units = h => h.kind === "Stock" ? 1 : CONTRACT;
+  const label = h => h.kind === "Stock" ? h.symbol : `${h.symbol} ${h.expiry} ${h.kind} ${h.strike === Math.round(h.strike * 100) / 100 ? money(h.strike) : "$" + h.strike}`;
+  const positionValue = h => h.qty * units(h) * h.mark;
+  const cashEffect = t => -t.h.qty * units(t.h) * t.fill;
+  const codeFor = h => h.kind !== "Stock" && h.expiry >= "2000-01-01" && h.expiry <= "2099-12-31"
+    ? `${h.symbol}${h.expiry.slice(2).replaceAll("-", "")}${h.kind[0]}${h.strike}` : "";
+  function parseCode(value) {
+    const m = /^([A-Z0-9][A-Z0-9./-]{0,19})(\d{2})(\d{2})(\d{2})([CP])(\d+(?:\.\d+)?)$/.exec(value.trim().toUpperCase());
+    if (!m) throw new Error("Enter a compact option code such as INTC261204C50.");
+    const [, symbol, year, month, day, type, strike] = m;
+    const expiry = `20${year}-${month}-${day}`;
+    if (!validDate(expiry)) throw new Error("The option code contains an invalid expiry.");
+    return {symbol, kind: type === "C" ? "Call" : "Put", expiry, strike: number(strike, "strike", .0001)};
+  }
+  function project(start, queue) {
+    const positions = new Map(start);
+    const marks = new Map(Array.from(start, ([id,h]) => [id,h.mark]));
+    const spots = new Map(Array.from(start.values(), h => [h.symbol,h.spot]));
+    let cash = 0;
+    for (const trade of queue) {
+      const {h, action} = trade, id = key(h);
+      const current = positions.get(id);
+      const direction = action.startsWith("Buy") ? 1 : -1;
+      const open = action.endsWith("open");
+      if (h.qty * direction <= 0) throw new Error(`${label(h)} has an invalid trade quantity.`);
+      if (open && current && current.qty * direction < 0) throw new Error(`Close the opposing ${label(h)} position first.`);
+      if (!open && (!current || current.qty * direction >= 0 || Math.abs(h.qty) > Math.abs(current.qty))) {
+        throw new Error(`${label(h)} has insufficient quantity to close.`);
+      }
+      const qty = (current?.qty ?? 0) + h.qty;
+      if (!marks.has(id)) marks.set(id,h.mark);
+      if (!spots.has(h.symbol)) spots.set(h.symbol,h.spot);
+      if (qty) positions.set(id,{...(current || h), qty, mark: marks.get(id), spot: spots.get(h.symbol)});
+      else positions.delete(id);
+      cash += cashEffect(trade);
+    }
+    return {positions, cash};
+  }
+  function spreadName(short, long) {
+    if (short.expiry !== long.expiry) {
+      if (short.strike !== long.strike) return `${short.kind} Diagonal`;
+      return `${short.expiry > long.expiry ? "Reverse " : ""}${short.kind} Calendar`;
+    }
+    return `${long.strike < short.strike ? "Bull" : "Bear"} ${short.kind} Spread`;
+  }
+  const strategy = (name, count, legs, status) => ({name, count, legs, status, symbol:legs[0][0].symbol});
+  function portfolio(positions, cash, stockRates) {
+    let equity = cash, requirement = 0;
+    const longs = new Map(), shorts = [], stockCover = new Map(), spots = new Map();
+    for (const [id,h] of positions) {
+      if (spots.has(h.symbol) && spots.get(h.symbol) !== h.spot) throw new Error(`Use the same underlying price for every ${h.symbol} position.`);
+      spots.set(h.symbol,h.spot);
+      equity += positionValue(h);
+      const rate = stockRates.get(h.symbol) ?? BASE;
+      if (h.kind === "Stock") {
+        requirement += Math.abs(positionValue(h)) * (h.qty < 0 ? h.shortRate ?? rate : rate);
+        if (h.qty > 0) stockCover.set(h.symbol,h.qty);
+      } else if (h.qty > 0) {
+        longs.set(id,h.qty);
+        requirement += positionValue(h);
+      } else {
+        const otm = Math.max(0, h.kind === "Call" ? h.strike - h.spot : h.spot - h.strike);
+        const floorBasis = h.kind === "Call" ? h.spot : h.strike;
+        const reserve = CONTRACT * Math.max(rate * h.spot - otm, FLOOR * floorBasis);
+        shorts.push({id,h,reserve});
+        requirement += -h.qty * reserve;
+      }
+    }
+    shorts.sort((a,b) => label(a.h).localeCompare(label(b.h)));
+    const uncovered = new Map(shorts.map(({id,h}) => [id,-h.qty]));
+    const candidates = [], offsets = [];
+    for (const short of shorts) {
+      const {h,reserve} = short;
+      for (const longId of longs.keys()) {
+        const long = positions.get(longId);
+        if (long.symbol !== h.symbol || long.kind !== h.kind) continue;
+        if (long.expiry !== h.expiry && !(long.expiry > h.expiry && long.strike === h.strike)) continue;
+        const distance = (long.strike - h.strike) * (h.kind === "Call" ? 1 : -1);
+        const spreadRequirement = CONTRACT * Math.max(0, Math.max(0,distance) + long.mark - h.mark);
+        const savings = reserve + CONTRACT * long.mark - spreadRequirement;
+        if (savings > 0) candidates.push({savings,short,long});
+      }
+      if (h.kind === "Call" && stockCover.has(h.symbol)) candidates.push({savings:reserve,short,long:null});
+    }
+    candidates.sort((a,b) => b.savings-a.savings || (a.long?.expiry ?? "9999").localeCompare(b.long?.expiry ?? "9999"));
+    for (const {savings,short,long} of candidates) {
+      const {id,h} = short, symbol = h.symbol;
+      const available = long ? longs.get(key(long)) : Math.floor(stockCover.get(symbol)/CONTRACT);
+      const count = Math.min(uncovered.get(id),available);
+      if (!count) continue;
+      uncovered.set(id,uncovered.get(id)-count);
+      requirement -= count * savings;
+      if (long) {
+        longs.set(key(long),available-count);
+        offsets.push(strategy(spreadName(h,long),count,[[h,-count],[long,count]],"Margin offset applied"));
+      } else {
+        const shares = count*CONTRACT;
+        stockCover.set(symbol,stockCover.get(symbol)-shares);
+        offsets.push(strategy("Covered Call",count,[[h,-count],[{symbol,kind:"Stock"},shares]],"Margin offset applied"));
+      }
+    }
+    return {cash, equity, requirement, excess:equity-requirement, offsets, uncovered};
+  }
+  function combination(legs) {
+    const unit = Math.abs(legs[0].qty);
+    const shape = legs.map(h => h.qty/unit).join(",");
+    const kinds = legs.map(h => h.kind).join(",");
+    const strikes = legs.map(h => h.strike);
+    if (kinds === "Put,Call" && ["1,1","-1,-1"].includes(shape)) {
+      return [`${shape === "1,1" ? "Long" : "Short"} ${strikes[0] === strikes[1] ? "Straddle" : "Strangle"}`,unit];
+    }
+    if (kinds === "Put,Put,Call,Call" && shape === "1,-1,-1,1" &&
+        strikes[0] < strikes[1] && strikes[1] <= strikes[2] && strikes[2] < strikes[3]) {
+      return [strikes[1] === strikes[2] ? "Iron Butterfly" : "Iron Condor",unit];
+    }
+    if (legs.every(h => h.kind === legs[0].kind)) {
+      if (shape === "1,-2,1" && Math.abs(strikes[1]-strikes[0]-(strikes[2]-strikes[1])) < 1e-8) return [`${legs[0].kind} Butterfly`,unit];
+      if (shape === "1,-1,-1,1" && Math.abs(strikes[1]-strikes[0]-(strikes[3]-strikes[2])) < 1e-8) return [`${legs[0].kind} Condor`,unit];
+    }
+    return [];
+  }
+  function strategies(positions, result) {
+    const cards = [], groups = new Map(), remaining = new Map();
+    for (const [id,h] of positions) {
+      if (h.kind === "Stock") continue;
+      const group = `${h.symbol}|${h.expiry}`;
+      if (!groups.has(group)) groups.set(group,[]);
+      groups.get(group).push(h);
+      remaining.set(id,h.qty);
+    }
+    const used = new Set();
+    for (const legs of groups.values()) {
+      legs.sort((a,b) => a.strike-b.strike || Number(a.kind !== "Put")-Number(b.kind !== "Put"));
+      const [name,count] = combination(legs);
+      if (!name) continue;
+      const keys = new Set(legs.map(key));
+      const matches = result.offsets.filter(offset => offset.legs.some(([h]) => keys.has(key(h))));
+      if (matches.some(offset => offset.legs.some(([h]) => !keys.has(key(h))))) continue;
+      cards.push(strategy(name,count,legs.map(h => [h,h.qty]),matches.length ? "Margin offsets applied by leg" : "Legs modeled separately"));
+      keys.forEach(id => used.add(id));
+    }
+    for (const offset of result.offsets) {
+      if (offset.legs.some(([h]) => used.has(key(h)))) continue;
+      cards.push(offset);
+      for (const [h,q] of offset.legs) if (remaining.has(key(h))) remaining.set(key(h),remaining.get(key(h))-q);
+    }
+    used.forEach(id => remaining.delete(id));
+    const longs = Array.from(remaining).filter(([,q]) => q > 0).map(([id]) => positions.get(id));
+    const shorts = Array.from(remaining).filter(([,q]) => q < 0).map(([id]) => positions.get(id));
+    const days = date => Date.parse(date)/86400000;
+    shorts.sort((a,b) => label(a).localeCompare(label(b)));
+    for (const short of shorts) {
+      const id = key(short);
+      const matching = longs.filter(long => long.symbol === short.symbol && long.kind === short.kind);
+      matching.sort((a,b) => Math.abs(days(a.expiry)-days(short.expiry))-Math.abs(days(b.expiry)-days(short.expiry)) ||
+        Math.abs(a.strike-short.strike)-Math.abs(b.strike-short.strike) || a.expiry.localeCompare(b.expiry) || a.strike-b.strike);
+      for (const long of matching) {
+        const count = Math.min(-remaining.get(id),remaining.get(key(long)));
+        if (!count) continue;
+        cards.push(strategy(spreadName(short,long),count,[[short,-count],[long,count]],
+          short.expiry > long.expiry ? "Short expires later" : "Legs modeled separately"));
+        remaining.set(id,remaining.get(id)+count);
+        remaining.set(key(long),remaining.get(key(long))-count);
+      }
+      if (remaining.get(id) < 0) {
+        const count = -remaining.get(id);
+        cards.push(strategy(`Uncovered Short ${short.kind}`,count,[[short,-count]],"Uncovered in the margin estimate"));
+      }
+    }
+    return cards.sort((a,b) => a.symbol.localeCompare(b.symbol) || a.name.localeCompare(b.name));
+  }
+
+  // The app keeps scenario data in memory. No inputs leave the browser.
+  function calculate() {
+    const start = new Map();
+    for (const [id,h] of holdings) {
+      if (!h.qty) continue;
+      if (h.mark == null || h.spot == null || (h.kind === "Stock" && !rates.has(h.symbol))) {
+        throw new Error(`Finish entering prices and any required stock margin rate for ${label(h)}.`);
+      }
+      start.set(id,h);
+    }
+    const cash = number($("wi-cash").value,"cash balance");
+    const reported = $("wi-reported").value.trim() ? number($("wi-reported").value,"reported margin") : null;
+    const buying = SHOW_REPORTED_BUYING_POWER && $("wi-buying").value.trim()
+      ? number($("wi-buying").value,"reported buying power") : null;
+    const preferred = project(start,trades);
+    const before = portfolio(start,cash,rates), after = portfolio(preferred.positions,cash+preferred.cash,rates);
+    const change = after.excess - before.excess;
+    const uncovered = Array.from(after.uncovered).flatMap(([id,count]) => {
+      const increase = count - (before.uncovered.get(id) ?? 0);
+      return increase > 0 ? [`${increase} × ${label(preferred.positions.get(id))}`] : [];
+    });
+    return {start,before,after,positions:preferred.positions,reported,buying,change,uncovered};
+  }
+  function element(tag,text,classes) {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    if (classes) node.className = classes;
+    return node;
+  }
+  function button(text,action,classes) {
+    const node = element("button",text,classes);
+    node.type = "button";
+    node.addEventListener("click",action);
+    return node;
+  }
+  const cell = (row,value) => row.appendChild(element("td",value));
+  function updateSpot(symbol,spot) {
+    for (const h of holdings.values()) if (h.symbol === symbol) {
+      h.spot = spot;
+      if (h.kind === "Stock") h.mark = spot;
+    }
+  }
+  function knownSpot(symbol) {
+    return Array.from(holdings.values()).find(h => h.symbol === symbol && h.spot != null)?.spot
+      ?? trades.find(t => t.h.symbol === symbol)?.h.spot ?? null;
+  }
+  function inlineInput(value, hint, action) {
+    const input = element("input");
+    input.type = "text";
+    input.value = value ?? "";
+    input.dataset.committed = input.value;
+    input.setAttribute("aria-label",hint);
+    input.placeholder = "—";
+    input.inputMode = "decimal";
+    function commit() {
+      if (input.value === input.dataset.committed) return;
+      try {
+        action(input.value);
+        input.dataset.committed = input.value;
+        renderMetrics();
+      } catch (error) {
+        input.value = input.dataset.committed;
+        alert(error.message);
+      }
+      syncHoldings();
+    }
+    input.addEventListener("change",commit);
+    input.addEventListener("blur",commit);
+    input.addEventListener("keydown",event => {
+      if (event.key === "Enter") { event.preventDefault(); commit(); input.blur(); }
+    });
+    return input;
+  }
+  function renderHoldings() {
+    const body = $("wi-holdings");
+    body.replaceChildren();
+    for (const [id,h] of holdings) {
+      const row = element("tr",null,id === selected ? "selected-row" : "");
+      row.dataset.position = id;
+      const identity = cell(row,null);
+      const pick = button(label(h),() => { selected=id; syncHoldings(); },"wi-pick");
+      pick.setAttribute("aria-pressed",String(id === selected));
+      identity.append(pick);
+      cell(row,h.qty > 0 ? "Long" : h.qty < 0 ? "Short" : "—");
+      const group = element("div",null,"wi-qty");
+      const edit = raw => { h.qty=quantity(raw); selected=id; };
+      const step = delta => () => {
+        if (Math.abs(h.qty+delta) <= MAX_QUANTITY) { edit(h.qty+delta); syncHoldings(); renderMetrics(); }
+      };
+      for (const [text,delta] of [["−",-1],["+",1]]) {
+        const adjust = button(text,step(delta));
+        adjust.setAttribute("aria-label",`${delta === 1 ? "Increase" : "Decrease"} quantity for ${label(h)}`);
+        if (delta > 0) group.append(inlineInput(h.qty,`Quantity for ${label(h)}`,edit));
+        group.append(adjust);
+      }
+      cell(row,null).append(group);
+      cell(row,null).append(inlineInput(h.mark,`Mark for ${label(h)}`, raw => {
+        const mark = number(raw,"mark",h.kind === "Stock" ? .0001 : 0);
+        if (h.kind === "Stock") updateSpot(h.symbol,mark); else h.mark=mark;
+        selected=id;
+      }));
+      cell(row,null).append(inlineInput(h.spot,`Stock price for ${h.symbol}`, raw => {
+        updateSpot(h.symbol,number(raw,"stock price",.0001)); selected=id;
+      }));
+      const rate = rates.get(h.symbol) ?? (h.kind === "Stock" ? null : BASE);
+      cell(row,null).append(inlineInput(rate == null ? "" : Math.round(rate*1e7)/1e5,`Stock margin rate for ${h.symbol}`,raw => {
+        rates.set(h.symbol,number(raw,"stock margin rate",0,100)/100); selected=id;
+      }));
+      body.append(row);
+    }
+    if (!holdings.size) {
+      const empty=cell(body.appendChild(element("tr")),"Add a holding or load a practice example.");
+      empty.colSpan=6;
+    }
+    syncHoldings();
+  }
+  function syncHoldings() {
+    for (const row of $("wi-holdings").rows) {
+      const h = holdings.get(row.dataset.position);
+      if (!h) continue;
+      const rate = rates.get(h.symbol) ?? (h.kind==="Stock" ? null : BASE);
+      row.classList.toggle("selected-row",row.dataset.position===selected);
+      row.querySelector(".wi-pick").setAttribute("aria-pressed",String(row.dataset.position===selected));
+      row.cells[1].textContent=h.qty>0 ? "Long" : h.qty<0 ? "Short" : "—";
+      const values=[h.qty>0 ? "+"+h.qty : h.qty,h.mark,h.spot,rate==null ? "" : Math.round(rate*1e7)/1e5];
+      row.querySelectorAll("input").forEach((node,i) => {
+        if (node!==document.activeElement) {
+          node.value=values[i] ?? "";
+          node.dataset.committed=node.value;
+        }
+      });
+    }
+    $("wi-trade-selected").disabled = !holdings.get(selected)?.qty;
+    $("wi-edit-holding").disabled = selected == null || !holdings.has(selected);
+    $("wi-remove-holding").disabled = $("wi-edit-holding").disabled;
+  }
+  function renderTrades() {
+    const body = $("wi-trades");
+    body.replaceChildren();
+    for (const [index,t] of trades.entries()) {
+      const row = element("tr",null,index === selectedTrade ? "selected-row" : "");
+      const pick = button(label(t.h),() => { selectedTrade=index; renderTrades(); },"wi-pick");
+      pick.setAttribute("aria-pressed",String(index === selectedTrade));
+      cell(row,null).append(pick);
+      cell(row,t.roll ? `Roll · ${t.action}` : t.action);
+      cell(row,Math.abs(t.h.qty));
+      cell(row,money(t.fill));
+      cell(row,money(cashEffect(t)));
+      body.append(row);
+    }
+    if (!trades.length) cell(body.appendChild(element("tr")),"Add a trade to estimate its margin impact.").colSpan=5;
+    $("wi-remove-trade").disabled = selectedTrade < 0 || selectedTrade >= trades.length;
+  }
+  function renderStrategies() {
+    const wrap = $("wi-strategies"), list=$("wi-strategy-list");
+    list.replaceChildren();
+    wrap.hidden = !result;
+    if (!result) return;
+    const options = $("wi-scope").value === "after"
+      ? strategies(result.positions,result.after) : strategies(result.start,result.before);
+    wrap.hidden = !options.length && !result.before.offsets.length && !result.after.offsets.length && !trades.length;
+    if (!options.length) list.append(element("p","No option strategies or uncovered shorts in this view.","wi-hint"));
+    for (const card of options) {
+      const tone = card.status.startsWith("Margin offset") ? "covered" :
+        /^(Short expires|Uncovered)/.test(card.status) ? "warning" : "neutral";
+      const launch = button("",() => {
+        const body = $("wi-strategy-body");
+        $("wi-strategy-title").textContent = `${card.symbol} · ${card.name}`;
+        body.replaceChildren(element("p",card.status,tone));
+        for (const [h,q] of card.legs) body.append(element("p",`${q > 0 ? "Long" : "Short"} ${Math.abs(q)} · ${label(h)}`));
+        if (card.status === "Short expires later") body.append(element("p","This pair receives no margin offset because the long expires first."));
+        $("wi-strategy-dialog").showModal();
+      },`wi-strategy ${tone}`);
+      launch.append(element("strong",`${card.symbol} · ${card.count > 1 ? card.count + " × " : ""}${card.name}`),element("span",card.status));
+      list.append(launch);
+    }
+  }
+  function renderMetrics() {
+    result = null;
+    const stats = ["wi-start","wi-change","wi-after"].map($);
+    for (const node of stats) { node.textContent="—"; node.className=""; }
+    const note = $("wi-status");
+    note.className="wi-status";
+    $("wi-details").disabled=true;
+    try {
+      result=calculate();
+      const {before,reported,change,uncovered} = result, starting=reported ?? before.excess;
+      if (result.start.size || trades.length || reported != null || before.cash) {
+        stats[0].textContent=money(starting);
+        if (starting < -.005) stats[0].className="bad";
+        if (trades.length) {
+          stats[1].textContent=signedMoney(change);
+          stats[2].textContent=money(starting+change);
+          stats[1].className=change < -.005 ? "bad" : change > .005 ? "good" : "";
+          stats[2].className=starting+change < -.005 ? "bad" : "";
+        }
+      }
+      const basis = reported == null ? "Based on entered cash and holdings." : "Based on reported starting margin excess.";
+      const warning = uncovered.length ? ` More uncovered contracts: ${uncovered.slice(0,2).join(", ")}.${uncovered.length > 2 ? " See Calculation Details for all contracts." : ""}` : "";
+      note.textContent=basis+(trades.length ? warning : " Add a proposed trade to see its impact.");
+      if (warning) note.classList.add("warning");
+      $("wi-details").disabled=false;
+    } catch (error) {
+      note.textContent=error.message;
+      note.classList.add("warning");
+    }
+    renderStrategies();
+  }
+  function update() { renderHoldings(); renderTrades(); renderMetrics(); }
+
+  function field(parent,name,input) {
+    const row = element("label",null,"wi-field");
+    row.append(element("span",name),input);
+    parent.append(row);
+    return row;
+  }
+  function input(value="",type="text") {
+    const node=element("input"); node.type=type; node.value=value; return node;
+  }
+  function select(values,current) {
+    const node=element("select");
+    for (const v of values) {
+      const option=element("option",v); option.value=v; node.append(option);
+    }
+    if (current != null) node.value=current;
+    return node;
+  }
+  function editor(title,confirm,setup) {
+    const dialog=$("wi-editor"), form=$("wi-editor-form"), error=$("wi-editor-error");
+    $("wi-editor-title").textContent=title;
+    $("wi-editor-save").textContent=confirm;
+    form.replaceChildren();
+    error.textContent="";
+    const save=setup(form,error);
+    dialog.onsubmit=event => {
+      event.preventDefault();
+      try { save(); dialog.close(); update(); }
+      catch (problem) { error.textContent=problem.message; }
+    };
+    dialog.showModal();
+  }
+  function instrumentFields(form,error,initial={},useCode=true) {
+    const code=input(codeFor({...initial,kind:initial.kind ?? "Stock"}));
+    const kind=select(["Stock","Call","Put"],initial.kind ?? "Stock"), symbol=input(initial.symbol);
+    const expiry=input(initial.expiry,"date"), strike=input(initial.strike || "");
+    function read() {
+      const ticker=symbol.value.trim().toUpperCase();
+      if (!SYMBOL.test(ticker)) throw new Error("Enter an underlying symbol such as XYZ or XYZ.TO.");
+      if (kind.value === "Stock") return {symbol:ticker,kind:"Stock"};
+      if (!validDate(expiry.value)) throw new Error("Choose a valid expiry date.");
+      return {symbol:ticker,kind:kind.value,expiry:expiry.value,strike:number(strike.value,"strike",.0001)};
+    }
+    function apply() {
+      const h=parseCode(code.value);
+      const changedSymbol = symbol.value.trim().toUpperCase() !== h.symbol;
+      const changedKind = kind.value !== h.kind;
+      [symbol.value,kind.value,expiry.value,strike.value]=[h.symbol,h.kind,h.expiry,h.strike];
+      sync();
+      if (changedSymbol) symbol.dispatchEvent(new Event("change"));
+      if (changedKind) kind.dispatchEvent(new Event("change"));
+      error.textContent="";
+    }
+    if (useCode) {
+      const wrapper=element("div",null,"wi-inline");
+      wrapper.append(code,button("Use code",() => { try { apply(); } catch (e) { error.textContent=e.message; } }));
+      field(form,"Option code",wrapper);
+      code.addEventListener("keydown",event => {
+        if (event.key === "Enter") { event.preventDefault(); try { apply(); } catch (e) { error.textContent=e.message; } }
+      });
+    }
+    field(form,"Instrument",kind);
+    field(form,"Underlying ticker",symbol);
+    const expiryRow=field(form,"Expiry",expiry), strikeRow=field(form,"Strike",strike);
+    function sync() {
+      expiryRow.hidden=strikeRow.hidden=kind.value === "Stock";
+      if (useCode) { try { code.value=codeFor(read()); } catch { code.value=""; } }
+    }
+    for (const control of [kind,symbol,expiry,strike]) control.addEventListener("input",sync);
+    sync();
+    return {read:() => { if (useCode && code.value.trim()) apply(); return read(); }, raw:read, kind, symbol, expiry, strike};
+  }
+  function openHolding() {
+    editor("Add Holding","Add holding",(form,error) => {
+      const instrument=instrumentFields(form,error);
+      form.append(element("p","Set quantity and prices in Current Holdings.","wi-hint"));
+      return () => {
+        const h=instrument.read(), id=key(h);
+        if (holdings.has(id)) throw new Error("This instrument already has a row in Current Holdings.");
+        const spot=knownSpot(h.symbol);
+        holdings.set(id,{...h,qty:0,mark:h.kind === "Stock" ? spot : null,spot}); selected=id;
+      };
+    });
+  }
+  function editHolding() {
+    const h=holdings.get(selected);
+    if (!h) return;
+    editor("Edit Holding","Save",(form,error) => {
+      const instrument=instrumentFields(form,error,h);
+      const qty=input(h.qty), mark=input(h.mark ?? ""), spot=input(h.spot ?? ""), rate=input(rates.has(h.symbol) ? rates.get(h.symbol)*100 : "");
+      const shortRate=input(h.shortRate == null ? "" : h.shortRate*100);
+      field(form,"Signed quantity",qty);
+      const markRow=field(form,"Price",mark), spotRow=field(form,"Underlying stock price",spot);
+      field(form,"Stock margin rate %",rate);
+      const shortRow=field(form,"Short stock extra rate % (optional)",shortRate);
+      function visibility() {
+        const stock=instrument.kind.value === "Stock";
+        markRow.firstChild.textContent=stock ? "Stock price" : "Option price";
+        spotRow.hidden=stock; shortRow.hidden=!(stock && Number(qty.value)<0);
+      }
+      instrument.kind.addEventListener("change",visibility);
+      instrument.symbol.addEventListener("change",() => { const r=rates.get(instrument.symbol.value.trim().toUpperCase()); rate.value=r == null ? "" : r*100; });
+      qty.addEventListener("input",visibility); visibility();
+      return () => {
+        const updated=instrument.read(), id=key(updated), stock=updated.kind==="Stock", signed=quantity(qty.value);
+        if (id !== selected && holdings.has(id)) throw new Error("This instrument already has a holding.");
+        const price=mark.value.trim() ? number(mark.value,"price",stock ? .0001 : 0) : null;
+        const underlying=stock ? price : spot.value.trim() ? number(spot.value,"underlying stock price",.0001) : knownSpot(updated.symbol);
+        const base=rate.value.trim() ? number(rate.value,"stock margin rate",0,100)/100 : null;
+        const extra=stock && signed<0 && shortRate.value.trim() ? number(shortRate.value,"short stock extra rate",0,1000)/100 : null;
+        const previous=selected;
+        const rows=Array.from(holdings,([k,item]) => k===previous ? [id,{...updated,qty:signed,mark:price,spot:underlying,shortRate:extra}] : [k,item]);
+        holdings.clear(); rows.forEach(([k,item]) => holdings.set(k,item));
+        if (base != null) rates.set(updated.symbol,base);
+        if (underlying != null) updateSpot(updated.symbol,underlying);
+        selected=id;
+      };
+    });
+  }
+  function eligible() {
+    const values=Array.from(holdings).filter(([,h]) => h.qty);
+    if (values.some(([,h]) => h.mark == null || h.spot == null || (h.kind === "Stock" && !rates.has(h.symbol)))) {
+      throw new Error("Finish entering holding quantities, prices, and required rates before adding a trade.");
+    }
+    return new Map(values);
+  }
+  function openTrade(holding) {
+    let start, projected;
+    try { start=eligible(); projected=project(start,trades).positions; } catch (error) { alert(error.message); return; }
+    editor("Add Proposed Trade","Queue trade",(form,error) => {
+      const action=select(["Buy to open","Sell to open","Buy to close","Sell to close"],
+        holding ? (holding.qty < 0 ? "Buy to close" : "Sell to close") : "Buy to open");
+      field(form,"Action",action);
+      const ins=instrumentFields(form,error,holding ?? {},false);
+      if (holding) for (const node of [ins.kind,ins.symbol,ins.expiry,ins.strike]) node.disabled=true;
+      const qty=input(1), fill=input(holding?.mark ?? ""), mark=input(), spot=input(), rate=input(), shortRate=input();
+      const separate=input("","checkbox");
+      field(form,"Shares or contracts",qty);
+      const fillRow=field(form,"Trade price per share",fill), overrides=field(form,"Use a separate option valuation price",separate);
+      const markRow=field(form,"Valuation price",mark), spotRow=field(form,"Underlying stock price",spot);
+      field(form,"Stock margin rate %",rate);
+      const shortRow=field(form,"Short stock extra rate % (optional)",shortRate);
+      let lastSymbol=null;
+      function settings() {
+        let instrument;
+        try { instrument=ins.raw(); } catch { instrument=null; }
+        const existing=instrument && (projected.get(key(instrument)) ?? (action.value.endsWith("open")
+          ? holdings.get(key(instrument)) ?? trades.find(t => key(t.h)===key(instrument))?.h : null));
+        const stock=ins.kind.value === "Stock", symbol=ins.symbol.value.trim().toUpperCase();
+        const spotQuote=existing?.spot ?? knownSpot(symbol);
+        const newOption=!stock && !existing && action.value.endsWith("open");
+        return {instrument,existing,stock,symbol,spotQuote,newOption};
+      }
+      function visibility() {
+        const {existing,stock,symbol,spotQuote,newOption}=settings();
+        fillRow.firstChild.textContent=stock ? "Trade price per share" : "Trade premium per share";
+        overrides.hidden=!newOption;
+        markRow.hidden=newOption && !separate.checked;
+        mark.disabled=Boolean(existing || (stock && spotQuote!=null));
+        spotRow.hidden=stock; spot.disabled=spotQuote!=null;
+        shortRow.hidden=!(stock && action.value==="Sell to open" && !existing);
+        if (existing || (stock && spotQuote!=null)) mark.value=existing?.mark ?? spotQuote;
+        if (spotQuote!=null) spot.value=spotQuote;
+        if (symbol!==lastSymbol) {
+          rate.value=rates.has(symbol) ? Math.round(rates.get(symbol)*1e7)/1e5 : "";
+          lastSymbol=symbol;
+        }
+      }
+      for (const control of [action,ins.kind,ins.symbol,ins.expiry,ins.strike,separate]) control.addEventListener("input",visibility);
+      visibility();
+      return () => {
+        const identity=ins.read();
+        const {existing,stock,spotQuote,newOption}=settings();
+        const count=quantity(qty.value,1), fillPrice=number(fill.value,"trade price",stock ? .0001 : 0);
+        const rateValue=rate.value.trim() ? number(rate.value,"stock margin rate",0,100)/100 : rates.get(identity.symbol);
+        if (stock && rateValue == null) throw new Error("Enter the stock margin rate as a percentage.");
+        const price=existing?.mark ?? (stock && spotQuote != null ? spotQuote :
+          newOption && !separate.checked ? fillPrice : number(mark.value,"valuation price",stock ? .0001 : 0));
+        const underlying=stock ? price : spotQuote ?? number(spot.value,"underlying stock price",.0001);
+        const extra=stock && action.value==="Sell to open" && shortRate.value.trim()
+          ? number(shortRate.value,"short stock extra rate",0,1000)/100 : existing?.shortRate;
+        const h={...identity,qty:action.value.startsWith("Buy") ? count : -count,mark:price,spot:underlying,shortRate:extra};
+        const proposed={h,action:action.value,fill:fillPrice};
+        const revised=new Map(rates);
+        if (rateValue != null) revised.set(identity.symbol,rateValue);
+        portfolio(project(start,[...trades,proposed]).positions,0,revised);
+        if (rateValue != null) rates.set(identity.symbol,rateValue);
+        trades.push(proposed);
+      };
+    });
+  }
+  function openRoll() {
+    let start, projected;
+    try { start=eligible(); projected=project(start,trades).positions; } catch (error) { alert(error.message); return; }
+    const options=Array.from(projected.values()).filter(h => h.kind !== "Stock");
+    if (!options.length) { alert("Add an option holding before starting a roll."); return; }
+    editor("Roll Option","Queue both legs",form => {
+      const display=h => `${label(h)} (${h.qty > 0 ? "+" : ""}${h.qty})`;
+      const chosen=select(options.map(display),display(options.find(h => key(h)===selected) ?? options[0]));
+      field(form,"Position to close",chosen);
+      const direction=element("p",null,"wi-hint");
+      form.append(direction);
+      const qty=input(), close=input(), opening=input(), expiry=input("","date"), strike=input();
+      field(form,"Contracts per leg",qty);
+      field(form,"Closing premium per share",close);
+      field(form,"Replacement expiry",expiry);
+      field(form,"Replacement strike",strike);
+      field(form,"Opening premium per share",opening);
+      const picked=() => options.find(h => display(h)===chosen.value);
+      function reset() {
+        const h=picked();
+        qty.value=Math.abs(h.qty); close.value=h.mark; strike.value=h.strike; expiry.value=opening.value="";
+        direction.textContent=h.qty < 0 ? "Buy to close, then sell to open." : "Sell to close, then buy to open.";
+      }
+      chosen.addEventListener("change",reset); reset();
+      return () => {
+        const h=picked(), signed=quantity(qty.value,1)*Math.sign(h.qty);
+        if (!validDate(expiry.value)) throw new Error("Select a replacement expiry.");
+        const closePrice=number(close.value,"closing premium",0), openPrice=number(opening.value,"opening premium",0);
+        const replacement={...h,expiry:expiry.value,strike:number(strike.value,"replacement strike",.0001),qty:signed,mark:openPrice};
+        if (key(replacement)===key(h)) throw new Error("Choose a different expiry or strike for the replacement.");
+        const roll=rollCount+1;
+        const legs=[
+          {h:{...h,qty:-signed},action:signed>0 ? "Sell to close" : "Buy to close",fill:closePrice,roll},
+          {h:replacement,action:signed>0 ? "Buy to open" : "Sell to open",fill:openPrice,roll},
+        ];
+        portfolio(project(start,[...trades,...legs]).positions,0,rates);
+        rollCount=roll;
+        trades.push(...legs);
+      };
+    });
+  }
+  function details() {
+    if (!result) return;
+    const {before,after,reported,buying,change,positions,uncovered}=result;
+    const rows=[["Cash",before.cash,after.cash],["Equity",before.equity,after.equity],
+      ["Margin requirement",before.requirement,after.requirement],["Modeled margin excess",before.excess,after.excess]];
+    if (reported!=null) rows.push(["Reported margin adjusted",reported,reported+change]);
+    $("wi-detail-basis").textContent=reported==null ? "Based on the cash and holdings entered." : "Projected Margin adjusts reported starting margin by the modeled trade effect.";
+    const table=$("wi-overview-rows"), notice=$("wi-detail-warning");
+    table.replaceChildren();
+    for (const [i,[title,start,end]] of rows.entries()) {
+      const row=element("tr",null,i===rows.length-1 ? "wi-total" : "");
+      const heading=element("th",title); heading.scope="row"; row.append(heading);
+      const isExcess=i>=3;
+      for (const amount of [start,end]) {
+        const node=cell(row,money(amount));
+        if (isExcess && amount < -.005) node.className="bad";
+      }
+      const delta=cell(row,signedMoney(end-start));
+      if (i>=2 && Math.abs(end-start)>=.005) delta.className=(i===2 ? end>start : end<start) ? "bad" : "good";
+      table.append(row);
+    }
+    $("wi-buying-detail").hidden=buying==null;
+    if (buying!=null) $("wi-buying-detail").textContent=`Buying Power (reported): ${money(buying)}`;
+    notice.hidden=!uncovered.length;
+    notice.textContent=uncovered.length ? `Newly uncovered: ${uncovered.slice(0,2).join(", ")}.${uncovered.length>2 ? " See Margin Offsets for the full list." : ""}` : "";
+    const projection=$("wi-projection-rows");
+    projection.replaceChildren();
+    for (const h of positions.values()) {
+      const row=element("tr");
+      for (const value of [label(h),h.qty,money(h.mark),money(positionValue(h))]) cell(row,value);
+      projection.append(row);
+    }
+    if (!positions.size) cell(projection.appendChild(element("tr")),"No projected holdings.").colSpan=4;
+    const offsetList=$("wi-offset-list");
+    offsetList.replaceChildren();
+    for (const [heading,entries] of [
+      ...(uncovered.length ? [["Increase in uncovered contracts",uncovered]] : []),
+      ["Before proposed trades",before.offsets.map(a => `${a.name} · ${a.legs.map(([h,q]) => `${q>0?"+":""}${q} ${label(h)}`).join(" / ")}`)],
+      ["After proposed trades",after.offsets.map(a => `${a.name} · ${a.legs.map(([h,q]) => `${q>0?"+":""}${q} ${label(h)}`).join(" / ")}`)],
+    ]) {
+      offsetList.append(element("h3",heading));
+      for (const entry of entries.length ? entries : ["No offsets applied."]) offsetList.append(element("p",entry));
+    }
+    switchDetail("overview");
+    $("wi-details-dialog").showModal();
+  }
+  function switchDetail(name) {
+    for (const tab of document.querySelectorAll("[data-detail]")) {
+      tab.setAttribute("aria-pressed",String(tab.dataset.detail===name));
+      $(`wi-detail-${tab.dataset.detail}`).hidden=tab.dataset.detail!==name;
+    }
+  }
+  function snapshot() {
+    return JSON.stringify([[...holdings], [...rates], trades, $("wi-cash").value, $("wi-reported").value, $("wi-buying").value]);
+  }
+  function reset() {
+    holdings.clear(); rates.clear(); trades=[];
+    selected=null; selectedTrade=-1; exampleHint="";
+    $("wi-cash").value="0.00"; $("wi-reported").value=$("wi-buying").value="";
+    $("wi-scope").value="current";
+    baseline=snapshot();
+  }
+  function loadExample(name) {
+    if (baseline!==snapshot() && !confirm("Replace the current holdings and proposed trades with this practice example?")) return;
+    reset();
+    const [cash,symbol,legs,hint]=examples[name];
+    const today=new Date(), friday=new Date(Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()));
+    friday.setUTCDate(friday.getUTCDate()+((5-friday.getUTCDay()+7)%7 || 7));
+    rates.set(symbol,BASE);
+    for (const [kind,weeks,strike,qty,mark] of legs) {
+      const expiry=new Date(friday.valueOf()+weeks*7*86400000).toISOString().slice(0,10);
+      const h={symbol,kind,qty,mark,spot:100,...(kind==="Stock" ? {} : {strike,expiry})};
+      holdings.set(key(h),h);
+    }
+    $("wi-cash").value=String(cash);
+    exampleHint=`${name} example. ${hint}`;
+    $("wi-example-hint").textContent=exampleHint;
+    baseline=snapshot();
+    update();
+  }
+  for (const [id,action] of Object.entries({
+    "wi-add-holding":openHolding,"wi-edit-holding":editHolding,
+    "wi-remove-holding":() => { holdings.delete(selected); selected=null; update(); },
+    "wi-trade-selected":() => openTrade(holdings.get(selected)),"wi-add-trade":() => openTrade(),
+    "wi-roll":openRoll,"wi-details":details,
+    "wi-clear":() => { reset(); $("wi-example-hint").textContent=exampleHint; update(); },
+    "wi-remove-trade":() => {
+      const index=selectedTrade, roll=trades[index]?.roll;
+      trades=trades.filter((t,i) => roll ? t.roll!==roll : i!==index);
+      selectedTrade=-1; update();
+    },
+  })) $(id).addEventListener("click",action);
+  for (const id of ["wi-cash","wi-reported","wi-buying"]) $(id).addEventListener("input",renderMetrics);
+  $("wi-scope").addEventListener("change",renderStrategies);
+  for (const name of Object.keys(examples)) $("wi-examples").append(button(name,() => loadExample(name)));
+  for (const tab of document.querySelectorAll("[data-detail]")) tab.addEventListener("click",() => switchDetail(tab.dataset.detail));
+  for (const tab of document.querySelectorAll("[data-app]")) tab.addEventListener("click",() => {
+    const view=tab.dataset.app;
+    for (const other of document.querySelectorAll("[data-app]")) other.setAttribute("aria-pressed",String(view===other.dataset.app));
+    $("wi-main").hidden=view!=="what-if";
+    $("practice-main").hidden=view!=="practice";
+    $("reference").hidden=view!=="practice";
+  });
+  for (const close of document.querySelectorAll("[data-wi-close]")) close.addEventListener("click",() => close.closest("dialog").close());
+  $("wi-buying-field").hidden=!SHOW_REPORTED_BUYING_POWER;
+  reset(); update();
+})();
 
 </script>
 </body>

@@ -83,11 +83,57 @@ header button{color:#142c3e}
 .wi-details .wi-status{margin-top:9px;border-radius:6px}
 .wi-notes h3{margin-top:11px}
 .wi-notes p{margin:3px 0 6px}
+.wi-ticket-dialog{width:min(980px,calc(100% - 24px));overflow:hidden}
+.wi-ticket-dialog form{display:flex;flex-direction:column;max-height:calc(90vh - 2px);max-height:calc(90dvh - 2px)}
+.wi-ticket-dialog .wi-dialog-heading,.wi-ticket-dialog .wi-dialog-footer,.wi-ticket-dialog .wi-error{flex-shrink:0}
+.wi-ticket-dialog .wi-dialog-heading{padding:17px 24px}
+.wi-ticket-dialog .wi-dialog-heading h2{font-size:1.55rem}
+.wi-ticket-dialog .wi-dialog-footer{padding:12px 24px;background:#f8fafc}
+.wi-ticket-dialog .wi-dialog-footer .primary{min-width:8.75rem}
+.wi-ticket-dialog .wi-dialog-body{min-height:0;overflow:auto;padding:18px 24px}
+.wi-ticket-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.48fr);gap:22px;align-items:start}
+.wi-ticket-fields{min-width:0}
+.wi-ticket-products{display:inline-flex;gap:3px;padding:3px;margin-bottom:16px;border:1px solid #d5e1ec;border-radius:10px;background:#eef3f7}
+.wi-ticket-products button{border:0;padding:7px 14px;border-radius:7px;background:transparent;color:#41566d;font-weight:600}
+.wi-ticket-products button[aria-pressed="true"]{background:white;color:#183d5f;box-shadow:0 1px 3px #183d5f26}
+.wi-ticket-products button:disabled{opacity:1}
+.wi-ticket-products button:disabled[aria-pressed="false"]{color:#6f7e8c}
+.wi-ticket-group{margin:0 0 14px;padding:0 0 14px;border-bottom:1px solid #e1e9f0}
+.wi-ticket-group h3{margin:0 0 8px;font-size:.95rem}
+.wi-ticket-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px}
+.wi-ticket-contract{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(2,minmax(0,1fr));gap:9px 10px;margin-top:9px}
+.wi-ticket-fields .wi-field{grid-template-columns:minmax(0,1fr);gap:3px;font-size:.875rem}
+.wi-ticket-fields .wi-field>span{font-weight:600;color:#37516b}
+.wi-ticket-fields .wi-field input:not([type="checkbox"]),.wi-ticket-fields .wi-field select{min-height:39px;padding:6px 9px}
+.wi-ticket-fields .wi-ticket-check{display:flex;align-items:center;gap:7px;flex-direction:row-reverse;justify-content:flex-end}
+.wi-ticket-fields .wi-ticket-check input{margin:0}
+.wi-ticket-assumptions summary{cursor:pointer;font-weight:650;color:#245174}
+.wi-ticket-assumptions .wi-ticket-grid{margin-top:8px}
+.wi-ticket-preview{min-width:0;padding:15px;background:#eef4f9;border:1px solid #d5e2ee;border-radius:11px}
+.wi-ticket-preview h3{margin-bottom:3px;color:#294d70}
+.wi-ticket-preview .wi-ticket-symbol{margin:2px 0;overflow-wrap:anywhere;font-size:1.25rem;font-weight:700}
+.wi-ticket-preview .wi-ticket-series{overflow-wrap:anywhere;color:#4a627a;font-size:.875rem}
+.wi-ticket-preview dl{margin:10px 0 0}
+.wi-ticket-preview dl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:8px;padding:7px 0;border-top:1px solid #d5e2ee}
+.wi-ticket-preview dt{color:#4a627a;font-size:.875rem}
+.wi-ticket-preview dd{margin:0;text-align:right;font-weight:650;overflow-wrap:anywhere;max-width:11rem}
+.wi-ticket-preview .wi-ticket-cash{margin-top:9px;padding:10px;background:white;border-radius:7px}
+.wi-ticket-cash span{display:block;color:#45617c;font-size:.875rem}
+.wi-ticket-cash strong{font-size:1.25rem;overflow-wrap:anywhere}
+.wi-ticket-cash strong.good{color:#17634f}.wi-ticket-cash strong.bad{color:#9e2035}
+@media(max-width:730px){
+  .wi-ticket-layout{grid-template-columns:1fr;gap:15px}
+  .wi-ticket-dialog .wi-dialog-heading,.wi-ticket-dialog .wi-dialog-body,.wi-ticket-dialog .wi-dialog-footer{padding-inline:14px}
+}
 @media(max-width:540px){
   .wi{padding-inline:9px}.wi-panel{padding:9px}.wi-summary>div{padding:9px 6px}
   .wi-summary>div span{font-size:.84rem}.wi-summary strong{font-size:1.02rem}
   .wi-field{grid-template-columns:1fr;gap:2px}
   .wi-table th,.wi-table td{padding-inline:6px}
+}
+@media(max-width:410px){
+  .wi-ticket-contract{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wi-ticket-contract>.wi-field:first-child{grid-column:1/-1}
 }
 
 </style>
@@ -1134,8 +1180,9 @@ newQuiz();
     if (current != null) node.value=current;
     return node;
   }
-  function editor(title,confirm,setup) {
+  function editor(title,confirm,setup,ticket=false) {
     const dialog=$("wi-editor"), form=$("wi-editor-form"), error=$("wi-editor-error");
+    dialog.classList.toggle("wi-ticket-dialog",ticket);
     $("wi-editor-title").textContent=title;
     $("wi-editor-save").textContent=confirm;
     form.replaceChildren();
@@ -1177,8 +1224,7 @@ newQuiz();
         if (event.key === "Enter") { event.preventDefault(); try { apply(); } catch (e) { error.textContent=e.message; } }
       });
     }
-    field(form,"Instrument",kind);
-    field(form,"Underlying ticker",symbol);
+    const kindRow=field(form,"Instrument",kind), symbolRow=field(form,"Underlying ticker",symbol);
     const expiryRow=field(form,"Expiry",expiry), strikeRow=field(form,"Strike",strike);
     function sync() {
       expiryRow.hidden=strikeRow.hidden=kind.value === "Stock";
@@ -1186,7 +1232,8 @@ newQuiz();
     }
     for (const control of [kind,symbol,expiry,strike]) control.addEventListener("input",sync);
     sync();
-    return {read:() => { if (useCode && code.value.trim()) apply(); return read(); }, raw:read, kind, symbol, expiry, strike};
+    return {read:() => { if (useCode && code.value.trim()) apply(); return read(); }, raw:read, kind, symbol, expiry, strike,
+      rows:{kind:kindRow,symbol:symbolRow,expiry:expiryRow,strike:strikeRow}};
   }
   function openHolding() {
     editor("Add Holding","Add holding",(form,error) => {
@@ -1245,19 +1292,96 @@ newQuiz();
   function openTrade(holding) {
     let start, projected;
     try { start=eligible(); projected=project(start,trades).positions; } catch (error) { alert(error.message); return; }
-    editor("Add Proposed Trade","Queue trade",(form,error) => {
+    editor("Trade Ticket","Queue trade",(form,error) => {
+      const layout=element("div",null,"wi-ticket-layout");
+      const fields=element("div",null,"wi-ticket-fields");
+      const preview=element("aside",null,"wi-ticket-preview");
+      preview.setAttribute("aria-label","Trade summary");
+      layout.append(fields,preview);
+      form.append(layout);
+
+      const products=element("div",null,"wi-ticket-products");
+      products.setAttribute("role","group");
+      products.setAttribute("aria-label","Instrument");
+      fields.append(products);
+      const order=element("section",null,"wi-ticket-group");
+      order.append(element("h3","Order"));
+      const orderGrid=element("div",null,"wi-ticket-grid");
+      order.append(orderGrid);
+      fields.append(order);
       const action=select(["Buy to open","Sell to open","Buy to close","Sell to close"],
         holding ? (holding.qty < 0 ? "Buy to close" : "Sell to close") : "Buy to open");
-      field(form,"Action",action);
-      const ins=instrumentFields(form,error,holding ?? {},false);
-      if (holding) for (const node of [ins.kind,ins.symbol,ins.expiry,ins.strike]) node.disabled=true;
       const qty=input(1), fill=input(holding?.mark ?? ""), mark=input(), spot=input(), rate=input(), shortRate=input();
+      qty.inputMode="numeric";
+      for (const field of [fill,mark,spot,rate,shortRate]) field.inputMode="decimal";
+      field(orderGrid,"Action",action);
+      const qtyRow=field(orderGrid,"Shares",qty);
+
+      const security=element("section",null,"wi-ticket-group");
+      security.append(element("h3","Security"));
+      fields.append(security);
+      const ins=instrumentFields(security,error,holding ?? {},false);
+      ins.rows.kind.hidden=true;
+      ins.rows.symbol.firstChild.textContent="Symbol";
+      ins.symbol.placeholder="e.g. XYZ";
+      ins.symbol.autocomplete="off";
+      ins.symbol.spellcheck=false;
+      ins.strike.inputMode="decimal";
+      ins.rows.strike.firstChild.textContent="Strike price";
+      const optionContract=element("div",null,"wi-ticket-contract");
+      optionContract.append(ins.rows.expiry,ins.rows.strike);
+      ins.rows.expiry.firstChild.textContent="Expiry date";
+      const optionType=select(["Call","Put"],holding?.kind==="Put" ? "Put" : "Call");
+      field(optionContract,"Call / Put",optionType);
+      security.append(optionContract);
+      if (holding) for (const node of [ins.kind,ins.symbol,ins.expiry,ins.strike]) node.disabled=true;
+      optionType.disabled=Boolean(holding);
+      function changeInstrument(kind) {
+        ins.kind.value=kind;
+        ins.kind.dispatchEvent(new Event("input"));
+      }
+      const stockMode=button("Stock",() => changeInstrument("Stock"));
+      const optionMode=button("Options",() => changeInstrument(optionType.value));
+      stockMode.disabled=optionMode.disabled=Boolean(holding);
+      products.append(stockMode,optionMode);
+      optionType.addEventListener("input",() => changeInstrument(optionType.value));
+
+      const pricing=element("section",null,"wi-ticket-group");
+      pricing.append(element("h3","Pricing"));
+      const pricingGrid=element("div",null,"wi-ticket-grid");
+      pricing.append(pricingGrid);
+      fields.append(pricing);
+      const fillRow=field(pricingGrid,"Trade price per share",fill);
+      const spotRow=field(pricingGrid,"Underlying stock price",spot);
+      const markRow=field(pricingGrid,"Stock valuation price",mark);
+      const rateRow=field(pricingGrid,"Stock margin rate %",rate);
+
+      const assumptions=element("details",null,"wi-ticket-assumptions");
+      assumptions.append(element("summary","Valuation & margin settings"));
+      const assumptionsGrid=element("div",null,"wi-ticket-grid");
+      assumptions.append(assumptionsGrid);
+      fields.append(assumptions);
       const separate=input("","checkbox");
-      field(form,"Shares or contracts",qty);
-      const fillRow=field(form,"Trade price per share",fill), overrides=field(form,"Use a separate option valuation price",separate);
-      const markRow=field(form,"Valuation price",mark), spotRow=field(form,"Underlying stock price",spot);
-      field(form,"Stock margin rate %",rate);
-      const shortRow=field(form,"Short stock extra rate % (optional)",shortRate);
+      const overrides=field(assumptionsGrid,"Separate option valuation price",separate);
+      overrides.classList.add("wi-ticket-check");
+      const shortRow=field(assumptionsGrid,"Short stock extra rate % (optional)",shortRate);
+
+      const previewSymbol=element("p","Enter a symbol","wi-ticket-symbol");
+      const previewSeries=element("p","", "wi-ticket-series");
+      const previewRows=element("dl");
+      const previewValues=new Map();
+      for (const name of ["Action","Quantity","Trade price","Valuation price","Underlying price"]) {
+        const value=element("dd","—"), item=element("div");
+        item.append(element("dt",name),value);
+        previewRows.append(item);
+        previewValues.set(name,value);
+      }
+      const previewCash=element("strong","—");
+      previewCash.setAttribute("aria-live","polite");
+      const cashCard=element("div",null,"wi-ticket-cash");
+      cashCard.append(element("span","Estimated cash effect"),previewCash);
+      preview.append(element("h3","Trade summary"),previewSymbol,previewSeries,previewRows,cashCard);
+
       let lastSymbol=null;
       function settings() {
         let instrument;
@@ -1269,11 +1393,51 @@ newQuiz();
         const newOption=!stock && !existing && action.value.endsWith("open");
         return {instrument,existing,stock,symbol,spotQuote,newOption};
       }
+      function previewQuote(control,name,minimum=0) {
+        try { return number(control.value,name,minimum); }
+        catch { return null; }
+      }
+      function updatePreview({instrument,existing,stock,symbol,spotQuote,newOption}) {
+        const validSymbol=SYMBOL.test(symbol);
+        previewSymbol.textContent=validSymbol ? symbol : "Enter a symbol";
+        previewSeries.textContent=stock ? "Stock" : instrument
+          ? `${instrument.expiry} · ${money(instrument.strike)} ${instrument.kind}`
+          : "Select an expiry, strike, and option type.";
+        const price=previewQuote(fill,"trade price",stock ? .0001 : 0);
+        const valuation=existing?.mark ?? (stock && spotQuote!=null ? spotQuote :
+          newOption && !separate.checked ? price : previewQuote(mark,"valuation price",stock ? .0001 : 0));
+        const underlying=stock ? valuation : spotQuote ?? previewQuote(spot,"underlying price",.0001);
+        let count=null;
+        try { count=quantity(qty.value,1); } catch {}
+        previewValues.get("Action").textContent=action.value;
+        const unit=stock ? "share" : "contract";
+        previewValues.get("Quantity").textContent=count==null ? "—" : `${count.toLocaleString("en-CA")} ${unit}${count===1 ? "" : "s"}`;
+        previewValues.get("Trade price").textContent=price==null ? "—" : money(price);
+        previewValues.get("Valuation price").textContent=valuation==null ? "—" : money(valuation);
+        previewValues.get("Underlying price").parentElement.hidden=stock;
+        previewValues.get("Underlying price").textContent=underlying==null ? "—" : money(underlying);
+        const cash=count==null || price==null ? null : cashEffect({
+          h:{kind:stock ? "Stock" : optionType.value,qty:action.value.startsWith("Buy") ? count : -count},
+          fill:price,
+        });
+        const amount=cash==null ? "—" : signedMoney(cash);
+        if (previewCash.textContent!==amount) previewCash.textContent=amount;
+        previewCash.className=cash>0 ? "good" : cash<0 ? "bad" : "";
+      }
       function visibility() {
-        const {existing,stock,symbol,spotQuote,newOption}=settings();
+        const state=settings(), {existing,stock,symbol,spotQuote,newOption}=state;
+        stockMode.setAttribute("aria-pressed",String(stock));
+        optionMode.setAttribute("aria-pressed",String(!stock));
+        optionContract.hidden=stock;
+        qtyRow.firstChild.textContent=stock ? "Shares" : "Contracts";
         fillRow.firstChild.textContent=stock ? "Trade price per share" : "Trade premium per share";
         overrides.hidden=!newOption;
-        markRow.hidden=newOption && !separate.checked;
+        const markParent=stock ? pricingGrid : assumptionsGrid;
+        const rateParent=stock ? pricingGrid : assumptionsGrid;
+        if (markRow.parentElement!==markParent) markParent.append(markRow);
+        if (rateRow.parentElement!==rateParent) rateParent.append(rateRow);
+        markRow.firstChild.textContent=stock ? "Stock valuation price" : "Option valuation price";
+        markRow.hidden=Boolean(existing || (stock && spotQuote!=null) || (newOption && !separate.checked));
         mark.disabled=Boolean(existing || (stock && spotQuote!=null));
         spotRow.hidden=stock; spot.disabled=spotQuote!=null;
         shortRow.hidden=!(stock && action.value==="Sell to open" && !existing);
@@ -1283,8 +1447,10 @@ newQuiz();
           rate.value=rates.has(symbol) ? Math.round(rates.get(symbol)*1e7)/1e5 : "";
           lastSymbol=symbol;
         }
+        updatePreview(state);
       }
       for (const control of [action,ins.kind,ins.symbol,ins.expiry,ins.strike,separate]) control.addEventListener("input",visibility);
+      for (const control of [qty,fill,mark,spot]) control.addEventListener("input",() => updatePreview(settings()));
       visibility();
       return () => {
         const identity=ins.read();
@@ -1305,7 +1471,7 @@ newQuiz();
         if (rateValue != null) rates.set(identity.symbol,rateValue);
         trades.push(proposed);
       };
-    });
+    },true);
   }
   function openRoll() {
     let start, projected;

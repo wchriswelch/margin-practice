@@ -181,7 +181,10 @@ header button{color:#142c3e}
       <thead><tr><th scope="col">Instrument</th><th scope="col">Action</th><th scope="col">Qty</th><th scope="col">Fill</th><th scope="col">Cash effect</th></tr></thead>
       <tbody id="wi-trades"></tbody>
     </table></div>
-    <div class="wi-actions wi-holding-actions"><button type="button" id="wi-remove-trade">Remove selected</button></div>
+    <div class="wi-actions wi-holding-actions">
+      <button type="button" id="wi-edit-trade">Edit trade</button>
+      <button type="button" id="wi-remove-trade">Remove selected</button>
+    </div>
   </section>
   <p class="wi-hint">Practice estimate for stocks and standard American-style equity options. Broker order checks are separate. Scenario data stays in this browser session.</p>
 </main>
@@ -995,9 +998,9 @@ newQuiz();
       if (h.kind === "Stock") h.mark = spot;
     }
   }
-  function knownSpot(symbol) {
+  function knownSpot(symbol, orders=trades) {
     return Array.from(holdings.values()).find(h => h.symbol === symbol && h.spot != null)?.spot
-      ?? trades.find(t => t.h.symbol === symbol)?.h.spot ?? null;
+      ?? orders.find(t => t.h.symbol === symbol)?.h.spot ?? null;
   }
   function inlineInput(value, hint, action) {
     const input = element("input");
@@ -1094,8 +1097,10 @@ newQuiz();
     body.replaceChildren();
     for (const [index,t] of trades.entries()) {
       const row = element("tr",null,index === selectedTrade ? "selected-row" : "");
-      const pick = button(label(t.h),() => { selectedTrade=index; renderTrades(); },"wi-pick");
+      const pick = button(label(t.h),() => selectTrade(index),"wi-pick");
       pick.setAttribute("aria-pressed",String(index === selectedTrade));
+      row.addEventListener("click",() => selectTrade(index));
+      row.addEventListener("dblclick",() => openTrade(null,index));
       cell(row,null).append(pick);
       cell(row,t.roll ? `Roll · ${t.action}` : t.action);
       cell(row,Math.abs(t.h.qty));
@@ -1104,7 +1109,17 @@ newQuiz();
       body.append(row);
     }
     if (!trades.length) cell(body.appendChild(element("tr")),"Add a trade to estimate its margin impact.").colSpan=5;
-    $("wi-remove-trade").disabled = selectedTrade < 0 || selectedTrade >= trades.length;
+    selectTrade(selectedTrade);
+  }
+  function selectTrade(index) {
+    selectedTrade=index;
+    for (const [rowIndex,row] of Array.from($("wi-trades").rows).entries()) {
+      row.classList.toggle("selected-row",rowIndex===index);
+      row.querySelector(".wi-pick")?.setAttribute("aria-pressed",String(rowIndex===index));
+    }
+    const missing=!trades[index];
+    $("wi-edit-trade").disabled=missing;
+    $("wi-remove-trade").disabled=missing;
   }
   function renderStrategies() {
     const wrap = $("wi-strategies"), list=$("wi-strategy-list");
@@ -1315,10 +1330,14 @@ newQuiz();
     }
     return new Map(values);
   }
-  function openTrade(holding) {
+  function openTrade(holding,editIndex=-1) {
+    const original=trades[editIndex];
+    const priorTrades=original ? trades.slice(0,editIndex) : trades;
+    const initial=original?.h ?? holding;
+    const lockInstrument=Boolean(holding || original?.roll);
     let start, projected;
-    try { start=eligible(); projected=project(start,trades).positions; } catch (error) { alert(error.message); return; }
-    editor("Trade Ticket","Queue trade",(form,error) => {
+    try { start=eligible(); projected=project(start,priorTrades).positions; } catch (error) { alert(error.message); return; }
+    editor(original ? "Edit Trade" : "Trade Ticket",original ? "Save changes" : "Queue trade",(form,error) => {
       const layout=element("div",null,"wi-ticket-layout");
       const fields=element("div",null,"wi-ticket-fields");
       const preview=element("aside",null,"wi-ticket-preview");
@@ -1336,8 +1355,12 @@ newQuiz();
       order.append(orderGrid);
       fields.append(order);
       const action=select(["Buy to open","Sell to open","Buy to close","Sell to close"],
-        holding ? (holding.qty < 0 ? "Buy to close" : "Sell to close") : "Buy to open");
-      const qty=input(1), fill=input(holding?.mark ?? ""), mark=input(), spot=input(), rate=input(), shortRate=input();
+        original?.action ?? (holding ? (holding.qty < 0 ? "Buy to close" : "Sell to close") : "Buy to open"));
+      const qty=input(original ? Math.abs(original.h.qty) : 1);
+      const fill=input(original?.fill ?? holding?.mark ?? ""), mark=input(original?.h.mark ?? "");
+      const spot=input(original?.h.spot ?? ""), rate=input();
+      const shortRate=input(original?.h.shortRate==null ? "" : original.h.shortRate*100);
+      action.disabled=qty.disabled=Boolean(original?.roll);
       qty.inputMode="numeric";
       for (const field of [fill,mark,spot,rate,shortRate]) field.inputMode="decimal";
       field(orderGrid,"Action",action);
@@ -1346,7 +1369,7 @@ newQuiz();
       const security=element("section",null,"wi-ticket-group");
       security.append(element("h3","Security"));
       fields.append(security);
-      const ins=instrumentFields(security,error,holding ?? {},false);
+      const ins=instrumentFields(security,error,initial ?? {},false);
       ins.rows.kind.hidden=true;
       ins.rows.symbol.firstChild.textContent="Symbol";
       ins.symbol.placeholder="e.g. XYZ";
@@ -1357,18 +1380,18 @@ newQuiz();
       const optionContract=element("div",null,"wi-ticket-contract");
       optionContract.append(ins.rows.expiry,ins.rows.strike);
       ins.rows.expiry.firstChild.textContent="Expiry date";
-      const optionType=select(["Call","Put"],holding?.kind==="Put" ? "Put" : "Call");
+      const optionType=select(["Call","Put"],initial?.kind==="Put" ? "Put" : "Call");
       field(optionContract,"Call / Put",optionType);
       security.append(optionContract);
-      if (holding) for (const node of [ins.kind,ins.symbol,ins.expiry,ins.strike]) node.disabled=true;
-      optionType.disabled=Boolean(holding);
+      if (lockInstrument) for (const node of [ins.kind,ins.symbol,ins.expiry,ins.strike]) node.disabled=true;
+      optionType.disabled=lockInstrument;
       function changeInstrument(kind) {
         ins.kind.value=kind;
         ins.kind.dispatchEvent(new Event("input"));
       }
       const stockMode=button("Stock",() => changeInstrument("Stock"));
       const optionMode=button("Options",() => changeInstrument(optionType.value));
-      stockMode.disabled=optionMode.disabled=Boolean(holding);
+      stockMode.disabled=optionMode.disabled=lockInstrument;
       products.append(stockMode,optionMode);
       optionType.addEventListener("input",() => changeInstrument(optionType.value));
 
@@ -1388,6 +1411,9 @@ newQuiz();
       assumptions.append(assumptionsGrid);
       fields.append(assumptions);
       const separate=input("","checkbox");
+      separate.checked=Boolean(original?.action.endsWith("open") && original.h.kind!=="Stock" &&
+        !projected.has(key(original.h)) && original.h.mark!==original.fill);
+      assumptions.open=separate.checked || Boolean(shortRate.value);
       const overrides=field(assumptionsGrid,"Separate option valuation price",separate);
       overrides.classList.add("wi-ticket-check");
       const shortRow=field(assumptionsGrid,"Short stock extra rate % (optional)",shortRate);
@@ -1413,9 +1439,9 @@ newQuiz();
         let instrument;
         try { instrument=ins.raw(); } catch { instrument=null; }
         const existing=instrument && (projected.get(key(instrument)) ?? (action.value.endsWith("open")
-          ? holdings.get(key(instrument)) ?? trades.find(t => key(t.h)===key(instrument))?.h : null));
+          ? start.get(key(instrument)) ?? priorTrades.find(t => key(t.h)===key(instrument))?.h : null));
         const stock=ins.kind.value === "Stock", symbol=ins.symbol.value.trim().toUpperCase();
-        const spotQuote=existing?.spot ?? knownSpot(symbol);
+        const spotQuote=existing?.spot ?? knownSpot(symbol,priorTrades);
         const newOption=!stock && !existing && action.value.endsWith("open");
         return {instrument,existing,stock,symbol,spotQuote,newOption};
       }
@@ -1490,12 +1516,15 @@ newQuiz();
         const extra=stock && action.value==="Sell to open" && shortRate.value.trim()
           ? number(shortRate.value,"short stock extra rate",0,1000)/100 : existing?.shortRate;
         const h={...identity,qty:action.value.startsWith("Buy") ? count : -count,mark:price,spot:underlying,shortRate:extra};
-        const proposed={h,action:action.value,fill:fillPrice};
+        const proposed={...original,h,action:action.value,fill:fillPrice};
+        const queued=[...trades];
+        if (original) queued[editIndex]=proposed;
+        else queued.push(proposed);
         const revised=new Map(rates);
         if (rateValue != null) revised.set(identity.symbol,rateValue);
-        portfolio(project(start,[...trades,proposed]).positions,0,revised);
+        portfolio(project(start,queued).positions,0,revised);
         if (rateValue != null) rates.set(identity.symbol,rateValue);
-        trades.push(proposed);
+        trades=queued;
       };
     },true);
   }
@@ -1625,6 +1654,7 @@ newQuiz();
     "wi-remove-holding":() => { holdings.delete(selected); selected=null; update(); },
     "wi-trade-selected":() => openTrade(holdings.get(selected)),"wi-add-trade":() => openTrade(),
     "wi-roll":openRoll,"wi-details":details,
+    "wi-edit-trade":() => openTrade(null,selectedTrade),
     "wi-clear":() => { reset(); $("wi-example-hint").textContent=exampleHint; update(); },
     "wi-remove-trade":() => {
       const index=selectedTrade, roll=trades[index]?.roll;

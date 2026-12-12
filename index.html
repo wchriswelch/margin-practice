@@ -49,6 +49,7 @@ header button{color:#142c3e}
 .wi-table .wi-pick:hover,.wi-table .wi-pick[aria-pressed="true"]{color:#095b72;text-decoration:underline}
 .wi-table input{padding:4px 5px;width:6rem;text-align:right;border-color:transparent;background:transparent;border-radius:5px}
 .wi-table input:hover,.wi-table input:focus{border-color:#9ab1c2;background:white}
+.wi-table .wi-holding-price,.wi-table .wi-holding-price input{text-align:center}
 .wi-qty{display:flex;align-items:center;gap:2px}
 .wi-qty button{padding:0;width:1.75rem;height:1.75rem}
 .wi-qty input{width:3.4rem;text-align:center}
@@ -170,7 +171,7 @@ header button{color:#142c3e}
   <section class="wi-panel">
     <div class="wi-title"><h3>Current Holdings</h3><button class="primary" type="button" id="wi-add-holding">Add holding</button></div>
     <div class="wi-scroll"><table class="wi-table">
-      <thead><tr><th scope="col">Instrument</th><th scope="col">Side</th><th scope="col">Qty</th><th scope="col">Mark</th><th scope="col">Stock price</th><th scope="col">Stock margin req. %</th></tr></thead>
+      <thead><tr><th scope="col">Instrument</th><th scope="col">Side</th><th scope="col">Qty</th><th scope="col" class="wi-holding-price">Price</th><th scope="col">Stock price</th><th scope="col">Stock margin req. %</th></tr></thead>
       <tbody id="wi-holdings"></tbody>
     </table></div>
     <div class="wi-actions wi-holding-actions">
@@ -1060,8 +1061,10 @@ newQuiz();
         group.append(adjust);
       }
       cell(row,null).append(group);
-      cell(row,null).append(inlineInput(h.mark,`Mark for ${label(h)}`, raw => {
-        const mark = number(raw,"mark",h.kind === "Stock" ? .0001 : 0);
+      const priceCell = cell(row,null);
+      priceCell.classList.add("wi-holding-price");
+      priceCell.append(inlineInput(h.mark,`Price for ${label(h)}`, raw => {
+        const mark = number(raw,"price",h.kind === "Stock" ? .0001 : 0);
         if (h.kind === "Stock") updateSpot(h.symbol,mark); else h.mark=mark;
         selected=id;
       }));

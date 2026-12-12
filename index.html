@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Margin Practice V3</title>
+<title>Margin Practice V5</title>
 <style>
 :root{font:16px/1.5 system-ui,sans-serif;color:#172b41;background:#eef3f5;--accent:#006658;--line:#d8e4e7}
 *{box-sizing:border-box}body{margin:0}header{background:#142c3e;color:white;padding:20px clamp(16px,4vw,52px);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:clamp(1.35rem,4vw,2rem)}h2{font-size:1.1rem}button,input,select{font:inherit;color:inherit}button,select,input{border:1px solid #a2b4bd;border-radius:7px;background:white}button{padding:7px 12px;cursor:pointer}button:hover{border-color:var(--accent);background:#e6f5ef}button:disabled{cursor:default;opacity:.55}button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:650}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #008975;outline-offset:2px}
@@ -31,8 +31,8 @@ header button{color:#142c3e}
 .wi-account{display:flex;flex-wrap:wrap;align-items:end;gap:10px 16px;margin-top:12px}
 .wi-account label{display:grid;gap:3px;font-size:.875rem}
 .wi-account input{width:10.7rem;max-width:100%;padding:5px 8px}
-.wi-example-label,.wi-hint{font-size:.875rem;color:#425d6d}
-.wi-example-label{margin-bottom:3px}
+.wi-account select{width:16rem;max-width:100%;padding:5px 8px}
+.wi-hint{font-size:.875rem;color:#425d6d}
 .wi-hint{margin-top:7px}
 .wi-hint:empty{display:none}
 .wi-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -49,8 +49,24 @@ header button{color:#142c3e}
 .wi-table .wi-pick:hover,.wi-table .wi-pick[aria-pressed="true"]{color:#095b72;text-decoration:underline}
 .wi-table input{padding:4px 5px;width:6rem;text-align:right;border-color:transparent;background:transparent;border-radius:5px}
 .wi-table input:hover,.wi-table input:focus{border-color:#9ab1c2;background:white}
-.wi-table .wi-holding-price,.wi-table .wi-holding-price input{text-align:center}
+.wi-holdings-table th:not(:first-child),.wi-holdings-table td:not(:first-child),
+.wi-holdings-table input{text-align:center}
 .wi-qty{display:flex;align-items:center;gap:2px}
+.wi-holdings-table .wi-qty{justify-content:center}
+.wi-explain-layout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;align-items:start}
+.wi-explain-layout fieldset{min-width:0;margin:0;padding:8px 11px;border:1px solid #d1dfe9;border-radius:8px}
+.wi-explain-layout legend{padding:0 4px;font-weight:650}
+.wi-explain-picker{display:grid;gap:3px;max-height:290px;overflow:auto}
+.wi-explain-choice{display:flex;align-items:center;gap:8px;padding:6px;border-radius:5px;cursor:pointer}
+.wi-explain-choice:hover,.wi-explain-choice:has(input:checked){background:#e9f2f8}
+.wi-explain-choice input{flex:none;accent-color:#006557}
+.wi-explain-result{min-width:0}
+.wi-explain-result h3,.wi-explain-result p{margin:0 0 8px}
+.wi-explain-total{padding:12px;margin-bottom:12px;background:#edf4f9;border-radius:8px}
+.wi-explain-total strong{display:block;font-size:1.45rem}
+.wi-explain-lines{margin:0;padding-left:20px}
+.wi-explain-lines li{margin-bottom:9px;overflow-wrap:anywhere}
+.wi-explain-lines small{display:block;color:#45617c}
 .wi-qty button{padding:0;width:1.75rem;height:1.75rem}
 .wi-qty input{width:3.4rem;text-align:center}
 .wi-strategies select{padding:4px 8px}
@@ -148,7 +164,7 @@ header button{color:#142c3e}
 </style>
 </head>
 <body>
-<header class="app-shell"><h1>Margin Practice V3</h1><nav class="app-tabs" aria-label="App views"><button type="button" data-app="what-if" aria-pressed="true">Margin What If</button><button type="button" data-app="practice" aria-pressed="false">Margin Practice</button></nav><button id="reference" hidden>Margin Formulas</button></header>
+<header class="app-shell"><h1>Margin Practice V5</h1><nav class="app-tabs" aria-label="App views"><button type="button" data-app="what-if" aria-pressed="true">Margin What If</button><button type="button" data-app="practice" aria-pressed="false">Margin Practice</button></nav><button id="reference" hidden>Margin Formulas</button></header>
 <main id="wi-main" class="wi">
   <div class="wi-title"><h2>Margin What If</h2><button type="button" id="wi-details">Calculation Details</button></div>
   <section class="wi-summary" aria-label="Margin estimate">
@@ -163,15 +179,15 @@ header button{color:#142c3e}
       <label>Cash balance<input id="wi-cash" inputmode="decimal" autocomplete="off" value="0.00"></label>
       <label>Margin (reported)<input id="wi-reported" inputmode="decimal" autocomplete="off"></label>
       <label id="wi-buying-field" hidden>Buying Power (reported)<input id="wi-buying" inputmode="decimal" autocomplete="off"></label>
-      <div><div class="wi-example-label">Practice examples</div><div class="wi-actions" id="wi-examples"></div></div>
+      <label>Practice examples<select id="wi-examples"><option value="">Choose a strategy</option></select></label>
     </div>
     <p class="wi-hint" id="wi-example-hint"></p>
     <p class="wi-hint">Include short-sale proceeds in cash. Enter reported Margin if it represents margin excess.</p>
   </section>
   <section class="wi-panel">
-    <div class="wi-title"><h3>Current Holdings</h3><button class="primary" type="button" id="wi-add-holding">Add holding</button></div>
-    <div class="wi-scroll"><table class="wi-table">
-      <thead><tr><th scope="col">Instrument</th><th scope="col">Side</th><th scope="col">Qty</th><th scope="col" class="wi-holding-price">Price</th><th scope="col">Stock price</th><th scope="col">Stock margin req. %</th></tr></thead>
+    <div class="wi-title"><h3>Current Holdings</h3><div class="wi-actions"><button type="button" id="wi-explain">Explain Margin</button><button class="primary" type="button" id="wi-add-holding">Add holding</button></div></div>
+    <div class="wi-scroll"><table class="wi-table wi-holdings-table">
+      <thead><tr><th scope="col">Instrument</th><th scope="col">Side</th><th scope="col">Qty</th><th scope="col">Price</th><th scope="col">Market Value</th><th scope="col">Stock price</th><th scope="col">Stock margin req. %</th></tr></thead>
       <tbody id="wi-holdings"></tbody>
     </table></div>
     <div class="wi-actions wi-holding-actions">
@@ -205,6 +221,14 @@ header button{color:#142c3e}
     <p id="wi-editor-error" class="wi-error" role="alert"></p>
     <div class="wi-dialog-footer"><button type="button" data-wi-close>Cancel</button><button type="submit" class="primary" id="wi-editor-save"></button></div>
   </form>
+</dialog>
+<dialog class="wi-dialog wi-details" id="wi-explain-dialog" aria-labelledby="wi-explain-title">
+  <div class="wi-dialog-heading"><h2 id="wi-explain-title">Explain Margin</h2><p>See the modelled requirement for the holdings you select.</p></div>
+  <div class="wi-dialog-body wi-explain-layout">
+    <fieldset><legend>Current holdings</legend><div id="wi-explain-picker" class="wi-explain-picker"></div></fieldset>
+    <div class="wi-explain-result" id="wi-explain-result" aria-live="polite"></div>
+  </div>
+  <div class="wi-dialog-footer"><button type="button" data-wi-close>Close</button></div>
 </dialog>
 <dialog class="wi-dialog wi-details" id="wi-details-dialog" aria-labelledby="wi-details-title">
   <div class="wi-dialog-heading"><h2 id="wi-details-title">Calculation Details</h2><p id="wi-detail-basis"></p></div>
@@ -763,13 +787,49 @@ newQuiz();
   let trades = [], selected = null, selectedTrade = -1, result = null, baseline = "";
   let exampleHint = "", rollCount = 0;
 
-  const examples = {
-    Calendar: [400, "XYZ", [["Call",0,100,-1,3],["Call",2,100,1,5]], "Try closing the later long call to see the earlier short lose its margin offset."],
-    "Bull Call": [1000, "QRS", [["Call",1,95,1,7],["Call",1,105,-1,2]], "Try selling the long $95 call to see how the uncovered $105 call affects margin."],
-    "Covered Call": [0, "RST", [["Stock",0,0,100,100],["Call",1,105,-1,2]], "Try selling the shares to see how the model treats the short call once the shares are gone."],
-    "Iron Condor": [3000, "TUV", [["Put",1,90,1,1],["Put",1,95,-1,2.25],["Call",1,105,-1,2.25],["Call",1,110,1,1]], "Try closing the long $110 call, then check which offsets remain."],
-    Diagonal: [4500, "ABC", [["Call",2,100,-1,5],["Call",0,105,1,4]], "Try closing the earlier long call. The later short already has no modelled offset."],
+  const exampleGroups = {
+    "Stock and option combinations": {
+      "Covered Call": [0, "RST", [["Stock",0,0,100,100],["Call",1,105,-1,2]], "Try selling the shares to see how the model treats the short call once the shares are gone."],
+      "Married Put": [0, "RST", [["Stock",0,0,100,100],["Put",1,105,1,6]]],
+    },
+    "Vertical spreads": {
+      "Bull Call Spread": [1000, "QRS", [["Call",1,95,1,7],["Call",1,105,-1,2]], "Try selling the long $95 call to see how the uncovered $105 call affects margin."],
+      "Bear Call Spread": [1000, "QRS", [["Call",1,95,-1,7],["Call",1,105,1,2]]],
+      "Bull Put Spread": [1000, "QRS", [["Put",1,95,1,2],["Put",1,105,-1,7]]],
+      "Bear Put Spread": [1000, "QRS", [["Put",1,95,-1,2],["Put",1,105,1,7]]],
+    },
+    "Calendars and diagonals": {
+      "Call Calendar": [400, "XYZ", [["Call",0,100,-1,3],["Call",2,100,1,5]], "Try closing the later long call to see the earlier short lose its margin offset."],
+      "Put Calendar": [400, "XYZ", [["Put",0,100,-1,3],["Put",2,100,1,5]]],
+      "Reverse Call Calendar": [400, "XYZ", [["Call",0,100,1,3],["Call",2,100,-1,5]]],
+      "Reverse Put Calendar": [400, "XYZ", [["Put",0,100,1,3],["Put",2,100,-1,5]]],
+      "Call Diagonal": [4500, "ABC", [["Call",2,100,-1,5],["Call",0,105,1,4]], "Try closing the earlier long call. The later short already has no modelled offset."],
+      "Put Diagonal": [4500, "ABC", [["Put",0,100,-1,3],["Put",2,105,1,7]]],
+    },
+    "Straddles and strangles": {
+      "Long Straddle": [1000, "XYZ", [["Put",1,100,1,3],["Call",1,100,1,3]]],
+      "Short Straddle": [1000, "XYZ", [["Put",1,100,-1,3],["Call",1,100,-1,3]]],
+      "Long Strangle": [1000, "XYZ", [["Put",1,95,1,2],["Call",1,105,1,2]]],
+      "Short Strangle": [1000, "XYZ", [["Put",1,95,-1,2],["Call",1,105,-1,2]]],
+    },
+    "Butterflies and condors": {
+      "Call Butterfly": [3000, "TUV", [["Call",1,95,1,7],["Call",1,100,-2,4],["Call",1,105,1,2]]],
+      "Put Butterfly": [3000, "TUV", [["Put",1,95,1,2],["Put",1,100,-2,4],["Put",1,105,1,7]]],
+      "Call Condor": [3000, "TUV", [["Call",1,95,1,7],["Call",1,100,-1,4],["Call",1,105,-1,2],["Call",1,110,1,1]]],
+      "Put Condor": [3000, "TUV", [["Put",1,90,1,1],["Put",1,95,-1,2],["Put",1,100,-1,4],["Put",1,105,1,7]]],
+      "Iron Butterfly": [3000, "TUV", [["Put",1,95,1,2],["Put",1,100,-1,4],["Call",1,100,-1,4],["Call",1,105,1,2]]],
+      "Iron Condor": [3000, "TUV", [["Put",1,90,1,1],["Put",1,95,-1,2.25],["Call",1,105,-1,2.25],["Call",1,110,1,1]], "Try closing the long $110 call, then check which offsets remain."],
+    },
+    "Single positions": {
+      "Long Stock": [0, "RST", [["Stock",0,0,100,100]]],
+      "Short Stock": [10000, "RST", [["Stock",0,0,-100,100]]],
+      "Long Call": [1000, "RST", [["Call",1,100,1,4]]],
+      "Long Put": [1000, "RST", [["Put",1,100,1,4]]],
+      "Uncovered Short Call": [1000, "RST", [["Call",1,100,-1,4]]],
+      "Uncovered Short Put": [1000, "RST", [["Put",1,100,-1,4]]],
+    },
   };
+  const examples = Object.assign({},...Object.values(exampleGroups));
 
   function number(value, name, min = -1e12, max = 1e12) {
     const normalized = String(value).trim().replace("−", "-");
@@ -839,6 +899,11 @@ newQuiz();
     return `${long.strike < short.strike ? "Bull" : "Bear"} ${short.kind} Spread`;
   }
   const strategy = (name, count, legs, status) => ({name, count, legs, status, symbol:legs[0][0].symbol});
+  function shortOptionMargin(h,rate) {
+    const otm = Math.max(0, h.kind === "Call" ? h.strike - h.spot : h.spot - h.strike);
+    const floorBasis = h.kind === "Call" ? h.spot : h.strike;
+    return {otm,floorBasis,reserve:CONTRACT * Math.max(rate * h.spot - otm, FLOOR * floorBasis)};
+  }
   function portfolio(positions, cash, stockRates) {
     let equity = cash, requirement = 0;
     const longs = new Map(), shorts = [], stockCover = new Map(), spots = new Map();
@@ -854,9 +919,7 @@ newQuiz();
         longs.set(id,h.qty);
         requirement += positionValue(h);
       } else {
-        const otm = Math.max(0, h.kind === "Call" ? h.strike - h.spot : h.spot - h.strike);
-        const floorBasis = h.kind === "Call" ? h.spot : h.strike;
-        const reserve = CONTRACT * Math.max(rate * h.spot - otm, FLOOR * floorBasis);
+        const {reserve} = shortOptionMargin(h,rate);
         shorts.push({id,h,reserve});
         requirement += -h.qty * reserve;
       }
@@ -873,12 +936,12 @@ newQuiz();
         const distance = (long.strike - h.strike) * (h.kind === "Call" ? 1 : -1);
         const spreadRequirement = CONTRACT * Math.max(0, Math.max(0,distance) + long.mark - h.mark);
         const savings = reserve + CONTRACT * long.mark - spreadRequirement;
-        if (savings > 0) candidates.push({savings,short,long});
+        if (savings > 0) candidates.push({savings,short,long,spreadRequirement});
       }
       if (h.kind === "Call" && stockCover.has(h.symbol)) candidates.push({savings:reserve,short,long:null});
     }
     candidates.sort((a,b) => b.savings-a.savings || (a.long?.expiry ?? "9999").localeCompare(b.long?.expiry ?? "9999"));
-    for (const {savings,short,long} of candidates) {
+    for (const {savings,short,long,spreadRequirement} of candidates) {
       const {id,h} = short, symbol = h.symbol;
       const available = long ? longs.get(key(long)) : Math.floor(stockCover.get(symbol)/CONTRACT);
       const count = Math.min(uncovered.get(id),available);
@@ -887,11 +950,11 @@ newQuiz();
       requirement -= count * savings;
       if (long) {
         longs.set(key(long),available-count);
-        offsets.push(strategy(spreadName(h,long),count,[[h,-count],[long,count]],"Margin offset applied"));
+        offsets.push({...strategy(spreadName(h,long),count,[[h,-count],[long,count]],"Margin offset applied"),relief:count*savings,requirement:count*spreadRequirement});
       } else {
         const shares = count*CONTRACT;
         stockCover.set(symbol,stockCover.get(symbol)-shares);
-        offsets.push(strategy("Covered Call",count,[[h,-count],[{symbol,kind:"Stock"},shares]],"Margin offset applied"));
+        offsets.push({...strategy("Covered Call",count,[[h,-count],[{symbol,kind:"Stock"},shares]],"Margin offset applied"),relief:count*savings});
       }
     }
     return {cash, equity, requirement, excess:equity-requirement, offsets, uncovered};
@@ -915,9 +978,14 @@ newQuiz();
     return [];
   }
   function strategies(positions, result) {
-    const cards = [], groups = new Map(), remaining = new Map();
+    const cards = [], groups = new Map(), remaining = new Map(), shares = new Map();
+    const offsets = result?.offsets ?? [];
+    const pending = "Margin estimate pending";
     for (const [id,h] of positions) {
-      if (h.kind === "Stock") continue;
+      if (h.kind === "Stock") {
+        if (h.qty > 0) shares.set(h.symbol,h.qty);
+        continue;
+      }
       const group = `${h.symbol}|${h.expiry}`;
       if (!groups.has(group)) groups.set(group,[]);
       groups.get(group).push(h);
@@ -929,12 +997,15 @@ newQuiz();
       const [name,count] = combination(legs);
       if (!name) continue;
       const keys = new Set(legs.map(key));
-      const matches = result.offsets.filter(offset => offset.legs.some(([h]) => keys.has(key(h))));
+      const matches = offsets.filter(offset => offset.legs.some(([h]) => keys.has(key(h))));
       if (matches.some(offset => offset.legs.some(([h]) => !keys.has(key(h))))) continue;
-      cards.push(strategy(name,count,legs.map(h => [h,h.qty]),matches.length ? "Margin offsets applied by leg" : "Legs modelled separately"));
+      cards.push(strategy(name,count,legs.map(h => [h,h.qty]),!result ? pending : matches.length ? "Margin offsets applied by leg" : "Legs modelled separately"));
       keys.forEach(id => used.add(id));
     }
-    for (const offset of result.offsets) {
+    for (const offset of offsets) {
+      for (const [h,q] of offset.legs) {
+        if (h.kind === "Stock") shares.set(h.symbol,(shares.get(h.symbol) ?? 0)-q);
+      }
       if (offset.legs.some(([h]) => used.has(key(h)))) continue;
       cards.push(offset);
       for (const [h,q] of offset.legs) if (remaining.has(key(h))) remaining.set(key(h),remaining.get(key(h))-q);
@@ -953,14 +1024,38 @@ newQuiz();
         const count = Math.min(-remaining.get(id),remaining.get(key(long)));
         if (!count) continue;
         cards.push(strategy(spreadName(short,long),count,[[short,-count],[long,count]],
-          short.expiry > long.expiry ? "Short expires later" : "Legs modelled separately"));
+          short.expiry > long.expiry ? "Short expires later" : result ? "Legs modelled separately" : pending));
         remaining.set(id,remaining.get(id)+count);
         remaining.set(key(long),remaining.get(key(long))-count);
       }
+    }
+    for (const short of shorts) {
+      const id=key(short);
+      if (!result && short.kind==="Call") {
+        const available=shares.get(short.symbol) ?? 0;
+        const count=Math.min(-remaining.get(id),Math.floor(available/CONTRACT));
+        if (count) {
+          const stock=positions.get(key({symbol:short.symbol,kind:"Stock"}));
+          const pairedShares=count*CONTRACT;
+          cards.push(strategy("Covered Call",count,[[stock,pairedShares],[short,-count]],pending));
+          shares.set(short.symbol,available-pairedShares);
+          remaining.set(id,remaining.get(id)+count);
+        }
+      }
       if (remaining.get(id) < 0) {
         const count = -remaining.get(id);
-        cards.push(strategy(`Uncovered Short ${short.kind}`,count,[[short,-count]],"Uncovered in the margin estimate"));
+        cards.push(strategy(`Uncovered Short ${short.kind}`,count,[[short,-count]],result ? "Uncovered in the margin estimate" : pending));
       }
+    }
+    const longPuts = longs.filter(h => h.kind === "Put").sort((a,b) => label(a).localeCompare(label(b)));
+    for (const put of longPuts) {
+      const available = shares.get(put.symbol) ?? 0;
+      const count = Math.min(remaining.get(key(put)),Math.floor(available/CONTRACT));
+      if (!count) continue;
+      const stock = positions.get(key({symbol:put.symbol,kind:"Stock"}));
+      const pairedShares = count*CONTRACT;
+      cards.push(strategy("Married Put",count,[[stock,pairedShares],[put,count]],"Legs modelled separately"));
+      shares.set(put.symbol,available-pairedShares);
     }
     return cards.sort((a,b) => a.symbol.localeCompare(b.symbol) || a.name.localeCompare(b.name));
   }
@@ -1061,13 +1156,12 @@ newQuiz();
         group.append(adjust);
       }
       cell(row,null).append(group);
-      const priceCell = cell(row,null);
-      priceCell.classList.add("wi-holding-price");
-      priceCell.append(inlineInput(h.mark,`Price for ${label(h)}`, raw => {
+      cell(row,null).append(inlineInput(h.mark,`Price for ${label(h)}`, raw => {
         const mark = number(raw,"price",h.kind === "Stock" ? .0001 : 0);
         if (h.kind === "Stock") updateSpot(h.symbol,mark); else h.mark=mark;
         selected=id;
       }));
+      cell(row,null).className="wi-market-value";
       cell(row,null).append(inlineInput(h.spot,`Stock price for ${h.symbol}`, raw => {
         updateSpot(h.symbol,number(raw,"stock price",.0001)); selected=id;
       }));
@@ -1079,7 +1173,7 @@ newQuiz();
     }
     if (!holdings.size) {
       const empty=cell(body.appendChild(element("tr")),"Add a holding or load a practice example.");
-      empty.colSpan=6;
+      empty.colSpan=7;
     }
     syncHoldings();
   }
@@ -1091,6 +1185,7 @@ newQuiz();
       row.classList.toggle("selected-row",row.dataset.position===selected);
       row.querySelector(".wi-pick").setAttribute("aria-pressed",String(row.dataset.position===selected));
       row.cells[1].textContent=h.qty>0 ? "Long" : h.qty<0 ? "Short" : "—";
+      row.querySelector(".wi-market-value").textContent=h.mark==null ? "—" : money(positionValue(h));
       const values=[h.qty>0 ? "+"+h.qty : h.qty,h.mark,h.spot,rate==null ? "" : Math.round(rate*1e7)/1e5];
       row.querySelectorAll("input").forEach((node,i) => {
         if (node!==document.activeElement) {
@@ -1135,11 +1230,19 @@ newQuiz();
   function renderStrategies() {
     const wrap = $("wi-strategies"), list=$("wi-strategy-list");
     list.replaceChildren();
-    wrap.hidden = !result;
-    if (!result) return;
-    const options = $("wi-scope").value === "after"
-      ? strategies(result.positions,result.after) : strategies(result.start,result.before);
-    wrap.hidden = !options.length && !result.before.offsets.length && !result.after.offsets.length && !trades.length;
+    const after = $("wi-scope").value === "after";
+    const current=result?.start ?? new Map(Array.from(holdings).filter(([,h])=>h.qty));
+    let positions=current;
+    if (after) {
+      try { positions=result?.positions ?? project(current,trades).positions; }
+      catch (error) {
+        wrap.hidden=false;
+        list.append(element("p",error.message,"wi-hint"));
+        return;
+      }
+    }
+    const options=strategies(positions,after ? result?.after : result?.before);
+    wrap.hidden = !options.length && !result?.before.offsets.length && !result?.after.offsets.length && !trades.length;
     if (!options.length) list.append(element("p","No option strategies or uncovered shorts in this view.","wi-hint"));
     for (const card of options) {
       const tone = card.status.startsWith("Margin offset") ? "covered" :
@@ -1443,7 +1546,11 @@ newQuiz();
       previewCash.setAttribute("aria-live","polite");
       const cashCard=element("div",null,"wi-ticket-cash");
       cashCard.append(element("span","Estimated cash effect"),previewCash);
-      preview.append(element("h3","Trade summary"),previewSymbol,previewSeries,previewRows,cashCard);
+      const previewBuyingPower=element("strong","—");
+      previewBuyingPower.setAttribute("aria-live","polite");
+      const buyingPowerCard=element("div",null,"wi-ticket-cash");
+      buyingPowerCard.append(element("span","Estimated buying power required"),previewBuyingPower);
+      preview.append(element("h3","Trade summary"),previewSymbol,previewSeries,previewRows,cashCard,buyingPowerCard);
 
       let lastSymbol=null;
       function settings() {
@@ -1460,7 +1567,23 @@ newQuiz();
         try { return number(control.value,name,minimum); }
         catch { return null; }
       }
-      function updatePreview({instrument,existing,stock,symbol,spotQuote,newOption}) {
+      function readTrade(identity,{existing,stock,spotQuote,newOption}) {
+        const count=quantity(qty.value,1), fillPrice=number(fill.value,"trade price",stock ? .0001 : 0);
+        const rateValue=rate.value.trim() ? number(rate.value,"stock margin requirement",0,100)/100 : rates.get(identity.symbol);
+        if (stock && rateValue == null) throw new Error("Enter the stock margin requirement as a percentage.");
+        const price=existing?.mark ?? (stock && spotQuote != null ? spotQuote :
+          newOption && !separate.checked ? fillPrice : number(mark.value,"valuation price",stock ? .0001 : 0));
+        const underlying=stock ? price : spotQuote ?? number(spot.value,"underlying stock price",.0001);
+        const extra=stock && action.value==="Sell to open" && shortRate.value.trim()
+          ? number(shortRate.value,"short stock extra rate",0,1000)/100 : existing?.shortRate;
+        const h={...identity,qty:action.value.startsWith("Buy") ? count : -count,mark:price,spot:underlying,shortRate:extra};
+        const proposed={...original,h,action:action.value,fill:fillPrice};
+        const revised=new Map(rates);
+        if (rateValue != null) revised.set(identity.symbol,rateValue);
+        return {proposed,revised,rateValue};
+      }
+      function updatePreview(state) {
+        const {instrument,existing,stock,symbol,spotQuote,newOption}=state;
         const validSymbol=SYMBOL.test(symbol);
         previewSymbol.textContent=validSymbol ? symbol : "Enter a symbol";
         previewSeries.textContent=stock ? "Stock" : instrument
@@ -1486,6 +1609,19 @@ newQuiz();
         const amount=cash==null ? "—" : signedMoney(cash);
         if (previewCash.textContent!==amount) previewCash.textContent=amount;
         previewCash.className=cash>0 ? "good" : cash<0 ? "bad" : "";
+        let buyingPower="—";
+        if (instrument) {
+          try {
+            const {proposed,revised}=readTrade(instrument,state);
+            const before=portfolio(projected,0,revised);
+            const afterTrade=project(start,[...priorTrades,proposed]);
+            const after=portfolio(afterTrade.positions,cashEffect(proposed),revised);
+            buyingPower=money(Math.max(0,before.excess-after.excess));
+          } catch {
+            // An incomplete or invalid trade has no estimate yet.
+          }
+        }
+        if (previewBuyingPower.textContent!==buyingPower) previewBuyingPower.textContent=buyingPower;
       }
       function visibility() {
         const state=settings(), {existing,stock,symbol,spotQuote,newOption}=state;
@@ -1513,26 +1649,14 @@ newQuiz();
         updatePreview(state);
       }
       for (const control of [action,ins.kind,ins.symbol,ins.expiry,ins.strike,separate]) control.addEventListener("input",visibility);
-      for (const control of [qty,fill,mark,spot]) control.addEventListener("input",() => updatePreview(settings()));
+      for (const control of [qty,fill,mark,spot,rate,shortRate]) control.addEventListener("input",() => updatePreview(settings()));
       visibility();
       return () => {
         const identity=ins.read();
-        const {existing,stock,spotQuote,newOption}=settings();
-        const count=quantity(qty.value,1), fillPrice=number(fill.value,"trade price",stock ? .0001 : 0);
-        const rateValue=rate.value.trim() ? number(rate.value,"stock margin requirement",0,100)/100 : rates.get(identity.symbol);
-        if (stock && rateValue == null) throw new Error("Enter the stock margin requirement as a percentage.");
-        const price=existing?.mark ?? (stock && spotQuote != null ? spotQuote :
-          newOption && !separate.checked ? fillPrice : number(mark.value,"valuation price",stock ? .0001 : 0));
-        const underlying=stock ? price : spotQuote ?? number(spot.value,"underlying stock price",.0001);
-        const extra=stock && action.value==="Sell to open" && shortRate.value.trim()
-          ? number(shortRate.value,"short stock extra rate",0,1000)/100 : existing?.shortRate;
-        const h={...identity,qty:action.value.startsWith("Buy") ? count : -count,mark:price,spot:underlying,shortRate:extra};
-        const proposed={...original,h,action:action.value,fill:fillPrice};
+        const {proposed,revised,rateValue}=readTrade(identity,settings());
         const queued=[...trades];
         if (original) queued[editIndex]=proposed;
         else queued.push(proposed);
-        const revised=new Map(rates);
-        if (rateValue != null) revised.set(identity.symbol,rateValue);
         portfolio(project(start,queued).positions,0,revised);
         if (rateValue != null) rates.set(identity.symbol,rateValue);
         trades=queued;
@@ -1652,6 +1776,103 @@ newQuiz();
       };
     },true);
   }
+  function explainSelection(positions) {
+    const standalone=[];
+    for (const [id,h] of positions) {
+      if (h.mark==null || h.spot==null || (h.kind==="Stock" && !rates.has(h.symbol))) {
+        throw new Error(`Enter the missing holding prices or stock margin requirement for ${label(h)}.`);
+      }
+      const {requirement}=portfolio(new Map([[id,h]]),0,rates);
+      const count=Math.abs(h.qty);
+      let formula;
+      if (h.kind==="Stock") {
+        const rate=(h.qty<0 ? h.shortRate : null) ?? rates.get(h.symbol);
+        formula=`${count} shares × ${money(h.mark)} × ${rate*100}%`;
+      } else if (h.qty>0) {
+        formula=`${count} × ${CONTRACT} × ${money(h.mark)} option price`;
+      } else {
+        const rate=rates.get(h.symbol) ?? BASE;
+        const {otm,floorBasis}=shortOptionMargin(h,rate);
+        formula=`${count} × ${CONTRACT} × greater of (${(rate*100).toLocaleString("en-CA")}% × ${money(h.spot)} − ${money(otm)} out of the money) or (${FLOOR*100}% × ${money(floorBasis)})`;
+      }
+      standalone.push({h,requirement,formula});
+    }
+    const model=portfolio(positions,0,rates);
+    const combinations=strategies(positions,model).filter(item=>item.legs.length>1);
+    return {standalone,model,combinations};
+  }
+  function explainMargin() {
+    const picker=$("wi-explain-picker"), output=$("wi-explain-result");
+    const positions=new Map(Array.from(holdings).filter(([,h])=>h.qty));
+    const checked=new Set(positions.has(selected) ? [selected] : []);
+    picker.replaceChildren();
+    function showCombinations(combinations) {
+      for (const item of combinations) {
+        const line=element("p");
+        line.append(element("strong",`${item.symbol} · ${item.name}`),document.createTextNode(` — ${item.status}`));
+        output.append(line);
+      }
+    }
+    function renderExplanation() {
+      output.replaceChildren();
+      if (!checked.size) {
+        output.append(element("p",positions.size ? "Select one or more holdings." : "Add a holding with a nonzero quantity first."));
+        return;
+      }
+      const selection=new Map(Array.from(positions).filter(([id])=>checked.has(id)));
+      let explanation;
+      try { explanation=explainSelection(selection); }
+      catch (error) {
+        showCombinations(strategies(selection).filter(item=>item.legs.length>1));
+        output.append(element("p",error.message,"wi-error"));
+        return;
+      }
+      const {standalone,model,combinations}=explanation;
+      const total=element("div",null,"wi-explain-total");
+      total.append(element("span","Selected margin requirement"),element("strong",money(model.requirement)));
+      output.append(total);
+      showCombinations(combinations);
+      if (checked.size>1 && !combinations.length) output.append(element("p","Selected holdings are modelled individually."));
+      output.append(element("h3","Standalone requirements"));
+      const lines=element("ul",null,"wi-explain-lines");
+      for (const {h,requirement,formula} of standalone) {
+        const line=element("li",`${label(h)} · ${money(requirement)}`);
+        line.append(element("small",formula));
+        lines.append(line);
+      }
+      output.append(lines);
+      if (model.offsets.length) {
+        output.append(element("h3","Margin offsets"));
+        const offsets=element("ul",null,"wi-explain-lines");
+        for (const offset of model.offsets) {
+          const line=element("li",`${offset.symbol} · ${offset.name} · −${money(offset.relief)}`);
+          line.append(element("small",offset.legs.map(([h,q])=>`${q>0 ? "+" : ""}${q} ${label(h)}`).join(" / ")));
+          const [short,long]=offset.legs.map(([h])=>h);
+          if (offset.requirement!=null) {
+            const width=Math.max(0,(long.strike-short.strike)*(short.kind==="Call" ? 1 : -1));
+            line.append(element("small",`Paired requirement: ${offset.count} × ${CONTRACT} × max(0, ${money(width)} strike component + ${money(long.mark)} long price − ${money(short.mark)} short price) = ${money(offset.requirement)}`));
+          } else {
+            line.append(element("small","The shares cover the short call. The stock requirement still applies."));
+          }
+          offsets.append(line);
+        }
+        output.append(offsets);
+      }
+    }
+    for (const [id,h] of positions) {
+      const choice=element("label",null,"wi-explain-choice"), control=input("","checkbox");
+      control.checked=checked.has(id);
+      control.addEventListener("change",()=>{
+        if (control.checked) checked.add(id);
+        else checked.delete(id);
+        renderExplanation();
+      });
+      choice.append(control,element("span",`${h.qty>0 ? "+" : ""}${h.qty} ${label(h)}`));
+      picker.append(choice);
+    }
+    renderExplanation();
+    $("wi-explain-dialog").showModal();
+  }
   function details() {
     if (!result) return;
     const {before,after,reported,buying,change,positions,uncovered}=result;
@@ -1717,7 +1938,7 @@ newQuiz();
   function loadExample(name) {
     if (baseline!==snapshot() && !confirm("Replace the current holdings and proposed trades with this practice example?")) return;
     reset();
-    const [cash,symbol,legs,hint]=examples[name];
+    const [cash,symbol,legs,hint="Open Explain Margin to see the requirement."]=examples[name];
     const today=new Date(), friday=new Date(Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()));
     friday.setUTCDate(friday.getUTCDate()+((5-friday.getUTCDay()+7)%7 || 7));
     rates.set(symbol,BASE);
@@ -1736,7 +1957,7 @@ newQuiz();
     "wi-add-holding":openHolding,"wi-edit-holding":editHolding,
     "wi-remove-holding":() => { holdings.delete(selected); selected=null; update(); },
     "wi-trade-selected":() => openTrade(holdings.get(selected)),"wi-add-trade":() => openTrade(),
-    "wi-roll":openRoll,"wi-details":details,
+    "wi-roll":openRoll,"wi-details":details,"wi-explain":explainMargin,
     "wi-edit-trade":() => openTrade(null,selectedTrade),
     "wi-clear":() => { reset(); $("wi-example-hint").textContent=exampleHint; update(); },
     "wi-remove-trade":() => {
@@ -1747,7 +1968,23 @@ newQuiz();
   })) $(id).addEventListener("click",action);
   for (const id of ["wi-cash","wi-reported","wi-buying"]) $(id).addEventListener("input",renderMetrics);
   $("wi-scope").addEventListener("change",renderStrategies);
-  for (const name of Object.keys(examples)) $("wi-examples").append(button(name,() => loadExample(name)));
+  const exampleMenu=$("wi-examples");
+  for (const [category,entries] of Object.entries(exampleGroups)) {
+    const group=element("optgroup");
+    group.label=category;
+    for (const name of Object.keys(entries)) {
+      const option=element("option",name);
+      option.value=name;
+      group.append(option);
+    }
+    exampleMenu.append(group);
+  }
+  exampleMenu.addEventListener("change",()=>{
+    const name=exampleMenu.value;
+    if (!name) return;
+    exampleMenu.value="";
+    loadExample(name);
+  });
   for (const tab of document.querySelectorAll("[data-detail]")) tab.addEventListener("click",() => switchDetail(tab.dataset.detail));
   for (const tab of document.querySelectorAll("[data-app]")) tab.addEventListener("click",() => {
     const view=tab.dataset.app;

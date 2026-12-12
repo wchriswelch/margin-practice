@@ -169,7 +169,7 @@ header button{color:#142c3e}
       <button type="button" id="wi-edit-holding">Edit selected</button><button type="button" id="wi-remove-holding">Remove selected</button>
       <button type="button" id="wi-trade-selected">Trade selected</button><button type="button" id="wi-roll">Roll option</button>
     </div>
-    <p class="wi-hint">Positive quantity is long. Negative quantity is short. Use − or + to adjust it, or type directly into a cell.</p>
+    <p class="wi-hint">Use − or + to adjust quantity, or type directly into the cell.</p>
   </section>
   <section class="wi-panel wi-strategies" id="wi-strategies" hidden>
     <div class="wi-title"><h3>Option Strategies</h3><label><span class="wi-sr">Strategy view</span><select id="wi-scope"><option value="current">Current</option><option value="after">After trades</option></select></label></div>
@@ -1281,10 +1281,6 @@ newQuiz();
       const qty=input(h.qty), mark=input(h.mark ?? ""), spot=input(h.spot ?? ""), rate=input(rates.has(h.symbol) ? rates.get(h.symbol)*100 : "");
       const shortRate=input(h.shortRate == null ? "" : h.shortRate*100);
       field(form,"Quantity",qty);
-      const quantityHint=element("p","Positive means long, negative means short, and zero keeps the holding inactive.","wi-hint");
-      quantityHint.id="wi-quantity-hint";
-      qty.setAttribute("aria-describedby",quantityHint.id);
-      form.append(quantityHint);
       const markRow=field(form,"Price",mark), spotRow=field(form,"Underlying stock price",spot);
       field(form,"Stock margin requirement %",rate);
       const shortRow=field(form,"Short stock extra rate % (optional)",shortRate);

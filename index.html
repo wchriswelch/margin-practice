@@ -210,8 +210,8 @@ header button{color:#142c3e}
     </div>
     <div id="wi-detail-offsets" class="wi-notes" hidden><div id="wi-offset-list"></div></div>
     <div id="wi-detail-assumptions" class="wi-notes" hidden>
-      <h3>Margin excess</h3><p>Account equity minus modeled margin requirement. Reported starting margin, when entered, is adjusted by the modeled trade change.</p>
-      <h3>Option margin offsets</h3><p>Uncovered equity options use the stock’s margin rate and a 5% floor. Offsets are paired in order of modeled relief per contract.</p>
+      <h3>Margin excess</h3><p>Account equity minus modelled margin requirement. Reported starting margin, when entered, is adjusted by the modelled trade change.</p>
+      <h3>Option margin offsets</h3><p>Uncovered equity options use the stock’s margin rate and a 5% floor. Offsets are paired in order of modelled relief per contract.</p>
       <p>Calendars match a short to a later-expiring long with the same ticker, type, and strike. The matched requirement uses the positive difference between their marked values.</p>
       <h3>Trade prices and quantities</h3><p>The comparison uses the portfolio after all proposed legs. A newly opened option uses its trade premium for valuation unless a separate price is selected.</p>
       <p>Each option contract represents 100 shares. Trade cash effects exclude fees.</p>
@@ -756,7 +756,7 @@ newQuiz();
     "Bull Call": [1000, "QRS", [["Call",1,95,1,7],["Call",1,105,-1,2]], "Try selling the long $95 call to see how the uncovered $105 call affects margin."],
     "Covered Call": [0, "RST", [["Stock",0,0,100,100],["Call",1,105,-1,2]], "Try selling the shares to see how the model treats the short call once the shares are gone."],
     "Iron Condor": [3000, "TUV", [["Put",1,90,1,1],["Put",1,95,-1,2.25],["Call",1,105,-1,2.25],["Call",1,110,1,1]], "Try closing the long $110 call, then check which offsets remain."],
-    Diagonal: [4500, "ABC", [["Call",2,100,-1,5],["Call",0,105,1,4]], "Try closing the earlier long call. The later short already has no modeled offset."],
+    Diagonal: [4500, "ABC", [["Call",2,100,-1,5],["Call",0,105,1,4]], "Try closing the earlier long call. The later short already has no modelled offset."],
   };
 
   function number(value, name, min = -1e12, max = 1e12) {
@@ -919,7 +919,7 @@ newQuiz();
       const keys = new Set(legs.map(key));
       const matches = result.offsets.filter(offset => offset.legs.some(([h]) => keys.has(key(h))));
       if (matches.some(offset => offset.legs.some(([h]) => !keys.has(key(h))))) continue;
-      cards.push(strategy(name,count,legs.map(h => [h,h.qty]),matches.length ? "Margin offsets applied by leg" : "Legs modeled separately"));
+      cards.push(strategy(name,count,legs.map(h => [h,h.qty]),matches.length ? "Margin offsets applied by leg" : "Legs modelled separately"));
       keys.forEach(id => used.add(id));
     }
     for (const offset of result.offsets) {
@@ -941,7 +941,7 @@ newQuiz();
         const count = Math.min(-remaining.get(id),remaining.get(key(long)));
         if (!count) continue;
         cards.push(strategy(spreadName(short,long),count,[[short,-count],[long,count]],
-          short.expiry > long.expiry ? "Short expires later" : "Legs modeled separately"));
+          short.expiry > long.expiry ? "Short expires later" : "Legs modelled separately"));
         remaining.set(id,remaining.get(id)+count);
         remaining.set(key(long),remaining.get(key(long))-count);
       }
@@ -1518,9 +1518,9 @@ newQuiz();
     if (!result) return;
     const {before,after,reported,buying,change,positions,uncovered}=result;
     const rows=[["Cash",before.cash,after.cash],["Equity",before.equity,after.equity],
-      ["Margin requirement",before.requirement,after.requirement],["Modeled margin excess",before.excess,after.excess]];
+      ["Margin requirement",before.requirement,after.requirement],["Modelled margin excess",before.excess,after.excess]];
     if (reported!=null) rows.push(["Reported margin adjusted",reported,reported+change]);
-    $("wi-detail-basis").textContent=reported==null ? "Based on the cash and holdings entered." : "Projected Margin adjusts reported starting margin by the modeled trade effect.";
+    $("wi-detail-basis").textContent=reported==null ? "Based on the cash and holdings entered." : "Projected Margin adjusts reported starting margin by the modelled trade effect.";
     const table=$("wi-overview-rows"), notice=$("wi-detail-warning");
     table.replaceChildren();
     for (const [i,[title,start,end]] of rows.entries()) {

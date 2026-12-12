@@ -162,14 +162,14 @@ header button{color:#142c3e}
   <section class="wi-panel">
     <div class="wi-title"><h3>Current Holdings</h3><button class="primary" type="button" id="wi-add-holding">Add holding</button></div>
     <div class="wi-scroll"><table class="wi-table">
-      <thead><tr><th scope="col">Instrument</th><th scope="col">Side</th><th scope="col">Qty</th><th scope="col">Mark</th><th scope="col">Stock price</th><th scope="col">Base rate %</th></tr></thead>
+      <thead><tr><th scope="col">Instrument</th><th scope="col">Side</th><th scope="col">Qty</th><th scope="col">Mark</th><th scope="col">Stock price</th><th scope="col">Stock margin req. %</th></tr></thead>
       <tbody id="wi-holdings"></tbody>
     </table></div>
     <div class="wi-actions wi-holding-actions">
       <button type="button" id="wi-edit-holding">Edit selected</button><button type="button" id="wi-remove-holding">Remove selected</button>
       <button type="button" id="wi-trade-selected">Trade selected</button><button type="button" id="wi-roll">Roll option</button>
     </div>
-    <p class="wi-hint">Use − or + for quantity, or type directly into a cell.</p>
+    <p class="wi-hint">Positive quantity is long. Negative quantity is short. Use − or + to adjust it, or type directly into a cell.</p>
   </section>
   <section class="wi-panel wi-strategies" id="wi-strategies" hidden>
     <div class="wi-title"><h3>Option Strategies</h3><label><span class="wi-sr">Strategy view</span><select id="wi-scope"><option value="current">Current</option><option value="after">After trades</option></select></label></div>
@@ -1058,8 +1058,8 @@ newQuiz();
         updateSpot(h.symbol,number(raw,"stock price",.0001)); selected=id;
       }));
       const rate = rates.get(h.symbol) ?? (h.kind === "Stock" ? null : BASE);
-      cell(row,null).append(inlineInput(rate == null ? "" : Math.round(rate*1e7)/1e5,`Stock margin rate for ${h.symbol}`,raw => {
-        rates.set(h.symbol,number(raw,"stock margin rate",0,100)/100); selected=id;
+      cell(row,null).append(inlineInput(rate == null ? "" : Math.round(rate*1e7)/1e5,`Stock margin requirement % for ${h.symbol}`,raw => {
+        rates.set(h.symbol,number(raw,"stock margin requirement",0,100)/100); selected=id;
       }));
       body.append(row);
     }
@@ -1238,12 +1238,38 @@ newQuiz();
   function openHolding() {
     editor("Add Holding","Add holding",(form,error) => {
       const instrument=instrumentFields(form,error);
-      form.append(element("p","Set quantity and prices in Current Holdings.","wi-hint"));
+      const mark=input(), rate=input();
+      mark.inputMode=rate.inputMode="decimal";
+      const markRow=field(form,"Option price",mark);
+      mark.placeholder=rate.placeholder="Optional";
+      field(form,"Stock margin requirement %",rate);
+      let previousTicker="";
+      function syncRate() {
+        const ticker=instrument.symbol.value.trim().toUpperCase();
+        if (ticker===previousTicker) return;
+        previousTicker=ticker;
+        const known=rates.get(ticker);
+        rate.value=known==null ? "" : Math.round(known*1e7)/1e5;
+      }
+      function syncPrice() { markRow.hidden=instrument.kind.value==="Stock"; }
+      for (const event of ["input","change"]) {
+        instrument.symbol.addEventListener(event,syncRate);
+        instrument.kind.addEventListener(event,syncPrice);
+      }
+      syncPrice();
+      form.append(element("p","Set quantity and any remaining prices in Current Holdings.","wi-hint"));
       return () => {
+        const enteredWithoutTicker=!previousTicker ? rate.value.trim() : "";
         const h=instrument.read(), id=key(h);
+        if (enteredWithoutTicker) rate.value=enteredWithoutTicker;
         if (holdings.has(id)) throw new Error("This instrument already has a row in Current Holdings.");
         const spot=knownSpot(h.symbol);
-        holdings.set(id,{...h,qty:0,mark:h.kind === "Stock" ? spot : null,spot}); selected=id;
+        const price=h.kind==="Stock" ? spot : mark.value.trim() ? number(mark.value,"option price",0) : null;
+        const requirement=rate.value.trim();
+        const base=requirement ? number(requirement,"stock margin requirement",0,100)/100 : null;
+        if (base!=null) rates.set(h.symbol,base);
+        holdings.set(id,{...h,qty:0,mark:price,spot});
+        selected=id;
       };
     });
   }
@@ -1254,9 +1280,13 @@ newQuiz();
       const instrument=instrumentFields(form,error,h);
       const qty=input(h.qty), mark=input(h.mark ?? ""), spot=input(h.spot ?? ""), rate=input(rates.has(h.symbol) ? rates.get(h.symbol)*100 : "");
       const shortRate=input(h.shortRate == null ? "" : h.shortRate*100);
-      field(form,"Signed quantity",qty);
+      field(form,"Quantity",qty);
+      const quantityHint=element("p","Positive means long, negative means short, and zero keeps the holding inactive.","wi-hint");
+      quantityHint.id="wi-quantity-hint";
+      qty.setAttribute("aria-describedby",quantityHint.id);
+      form.append(quantityHint);
       const markRow=field(form,"Price",mark), spotRow=field(form,"Underlying stock price",spot);
-      field(form,"Stock margin rate %",rate);
+      field(form,"Stock margin requirement %",rate);
       const shortRow=field(form,"Short stock extra rate % (optional)",shortRate);
       function visibility() {
         const stock=instrument.kind.value === "Stock";
@@ -1271,7 +1301,7 @@ newQuiz();
         if (id !== selected && holdings.has(id)) throw new Error("This instrument already has a holding.");
         const price=mark.value.trim() ? number(mark.value,"price",stock ? .0001 : 0) : null;
         const underlying=stock ? price : spot.value.trim() ? number(spot.value,"underlying stock price",.0001) : knownSpot(updated.symbol);
-        const base=rate.value.trim() ? number(rate.value,"stock margin rate",0,100)/100 : null;
+        const base=rate.value.trim() ? number(rate.value,"stock margin requirement",0,100)/100 : null;
         const extra=stock && signed<0 && shortRate.value.trim() ? number(shortRate.value,"short stock extra rate",0,1000)/100 : null;
         const previous=selected;
         const rows=Array.from(holdings,([k,item]) => k===previous ? [id,{...updated,qty:signed,mark:price,spot:underlying,shortRate:extra}] : [k,item]);
@@ -1354,7 +1384,7 @@ newQuiz();
       const fillRow=field(pricingGrid,"Trade price per share",fill);
       const spotRow=field(pricingGrid,"Underlying stock price",spot);
       const markRow=field(pricingGrid,"Stock valuation price",mark);
-      const rateRow=field(pricingGrid,"Stock margin rate %",rate);
+      const rateRow=field(pricingGrid,"Stock margin requirement %",rate);
 
       const assumptions=element("details",null,"wi-ticket-assumptions");
       assumptions.append(element("summary","Valuation & margin settings"));
@@ -1456,8 +1486,8 @@ newQuiz();
         const identity=ins.read();
         const {existing,stock,spotQuote,newOption}=settings();
         const count=quantity(qty.value,1), fillPrice=number(fill.value,"trade price",stock ? .0001 : 0);
-        const rateValue=rate.value.trim() ? number(rate.value,"stock margin rate",0,100)/100 : rates.get(identity.symbol);
-        if (stock && rateValue == null) throw new Error("Enter the stock margin rate as a percentage.");
+        const rateValue=rate.value.trim() ? number(rate.value,"stock margin requirement",0,100)/100 : rates.get(identity.symbol);
+        if (stock && rateValue == null) throw new Error("Enter the stock margin requirement as a percentage.");
         const price=existing?.mark ?? (stock && spotQuote != null ? spotQuote :
           newOption && !separate.checked ? fillPrice : number(mark.value,"valuation price",stock ? .0001 : 0));
         const underlying=stock ? price : spotQuote ?? number(spot.value,"underlying stock price",.0001);

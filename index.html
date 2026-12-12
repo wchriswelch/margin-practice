@@ -121,6 +121,14 @@ header button{color:#142c3e}
 .wi-ticket-cash span{display:block;color:#45617c;font-size:.875rem}
 .wi-ticket-cash strong{font-size:1.25rem;overflow-wrap:anywhere}
 .wi-ticket-cash strong.good{color:#17634f}.wi-ticket-cash strong.bad{color:#9e2035}
+.wi-roll-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:8px 14px;margin-bottom:12px}
+.wi-roll-toolbar .wi-field{grid-template-columns:1fr;gap:3px}
+.wi-roll-toolbar .wi-ticket-check{align-self:center}
+.wi-roll-positions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;align-items:start}
+.wi-roll-position{min-width:0;border:1px solid #d5e2ee;border-radius:10px;padding:12px;background:#f8fafc}
+.wi-roll-position .wi-title{margin-bottom:7px}
+.wi-roll-position .wi-title button{font-size:.875rem;padding:3px 8px}
+.wi-roll-position .wi-ticket-grid{margin-top:8px}
 @media(max-width:730px){
   .wi-ticket-layout{grid-template-columns:1fr;gap:15px}
   .wi-ticket-dialog .wi-dialog-heading,.wi-ticket-dialog .wi-dialog-body,.wi-ticket-dialog .wi-dialog-footer{padding-inline:14px}
@@ -167,7 +175,7 @@ header button{color:#142c3e}
     </table></div>
     <div class="wi-actions wi-holding-actions">
       <button type="button" id="wi-edit-holding">Edit selected</button><button type="button" id="wi-remove-holding">Remove selected</button>
-      <button type="button" id="wi-trade-selected">Trade selected</button><button type="button" id="wi-roll">Roll option</button>
+      <button type="button" id="wi-trade-selected">Trade selected</button><button type="button" id="wi-roll">Roll options</button>
     </div>
     <p class="wi-hint">Use − or + to adjust quantity, or type directly into the cell.</p>
   </section>
@@ -1533,41 +1541,113 @@ newQuiz();
     try { start=eligible(); projected=project(start,trades).positions; } catch (error) { alert(error.message); return; }
     const options=Array.from(projected.values()).filter(h => h.kind !== "Stock");
     if (!options.length) { alert("Add an option holding before starting a roll."); return; }
-    editor("Roll Option","Queue both legs",form => {
-      const display=h => `${label(h)} (${h.qty > 0 ? "+" : ""}${h.qty})`;
-      const chosen=select(options.map(display),display(options.find(h => key(h)===selected) ?? options[0]));
-      field(form,"Position to close",chosen);
-      const direction=element("p",null,"wi-hint");
-      form.append(direction);
-      const qty=input(), close=input(), opening=input(), expiry=input("","date"), strike=input();
-      field(form,"Contracts per leg",qty);
-      field(form,"Closing premium per share",close);
-      field(form,"Replacement expiry",expiry);
-      field(form,"Replacement strike",strike);
-      field(form,"Opening premium per share",opening);
-      const picked=() => options.find(h => display(h)===chosen.value);
-      function reset() {
-        const h=picked();
-        qty.value=Math.abs(h.qty); close.value=h.mark; strike.value=h.strike; expiry.value=opening.value="";
-        direction.textContent=h.qty < 0 ? "Buy to close, then sell to open." : "Sell to close, then buy to open.";
+    editor("Roll Options","Queue 2 trades",form => {
+      const available=new Map(options.map(holding => [key(holding),holding]));
+      const positions=[];
+      const toolbar=element("div",null,"wi-roll-toolbar wi-ticket-fields");
+      const cards=element("div",null,"wi-roll-positions wi-ticket-fields");
+      const shared=input("","checkbox"), sharedExpiry=input("","date");
+      const add=button("Add another position",() => appendPosition(
+        options.find(holding => positions.every(position => position.chosen.value!==key(holding)))
+      ));
+      toolbar.append(add);
+      const sharedRow=field(toolbar,"Use one replacement expiry",shared);
+      sharedRow.classList.add("wi-ticket-check");
+      const sharedExpiryRow=field(toolbar,"Shared replacement expiry",sharedExpiry);
+      form.append(toolbar,cards);
+
+      function updatePositions() {
+        const multiple=positions.length>1;
+        if (!multiple && shared.checked) {
+          positions[0].expiry.value=sharedExpiry.value || positions[0].expiry.value;
+          shared.checked=false;
+        }
+        sharedRow.hidden=!multiple;
+        sharedExpiryRow.hidden=!shared.checked;
+        add.disabled=positions.length>=available.size;
+        for (const [index,position] of positions.entries()) {
+          position.title.textContent=`Position ${index+1}`;
+          position.remove.hidden=!multiple;
+          position.expiryRow.hidden=shared.checked;
+          const usedElsewhere=new Set(positions.filter(other => other!==position).map(other => other.chosen.value));
+          for (const choice of position.chosen.options) choice.disabled=usedElsewhere.has(choice.value);
+        }
+        $("wi-editor-save").textContent=`Queue ${positions.length*2} trades`;
       }
-      chosen.addEventListener("change",reset); reset();
+      function appendPosition(initial) {
+        if (!initial) return;
+        const card=element("section",null,"wi-roll-position");
+        const heading=element("div",null,"wi-title"), title=element("h3");
+        const chosen=select([]);
+        for (const [id,holding] of available) {
+          const option=element("option",`${label(holding)} (${holding.qty>0 ? "+" : ""}${holding.qty})`);
+          option.value=id;
+          chosen.append(option);
+        }
+        chosen.value=key(initial);
+        const direction=element("p",null,"wi-hint");
+        const qty=input(), close=input(), opening=input(), expiry=input("","date"), strike=input();
+        qty.inputMode="numeric";
+        for (const control of [close,opening,strike]) control.inputMode="decimal";
+        const remove=button("Remove position",() => {
+          positions.splice(positions.indexOf(position),1);
+          card.remove();
+          updatePositions();
+        });
+        heading.append(title,remove);
+        card.append(heading);
+        field(card,"Position to close",chosen);
+        card.append(direction);
+        const grid=element("div",null,"wi-ticket-grid");
+        card.append(grid);
+        field(grid,"Contracts",qty);
+        field(grid,"Closing premium per share",close);
+        const expiryRow=field(grid,"Replacement expiry",expiry);
+        field(grid,"Replacement strike",strike);
+        field(grid,"Opening premium per share",opening);
+        const position={title,remove,chosen,qty,close,opening,expiry,strike,expiryRow};
+        function loadHolding() {
+          const holding=available.get(chosen.value);
+          qty.value=Math.abs(holding.qty);
+          close.value=holding.mark;
+          strike.value=holding.strike;
+          expiry.value=opening.value="";
+          direction.textContent=holding.qty<0 ? "Buy to close, then sell to open." : "Sell to close, then buy to open.";
+          updatePositions();
+        }
+        positions.push(position);
+        cards.append(card);
+        chosen.addEventListener("change",loadHolding);
+        loadHolding();
+      }
+      shared.addEventListener("change",() => {
+        if (shared.checked && !sharedExpiry.value) sharedExpiry.value=positions[0].expiry.value;
+        updatePositions();
+      });
+      appendPosition(available.get(selected) ?? options[0]);
       return () => {
-        const h=picked(), signed=quantity(qty.value,1)*Math.sign(h.qty);
-        if (!validDate(expiry.value)) throw new Error("Select a replacement expiry.");
-        const closePrice=number(close.value,"closing premium",0), openPrice=number(opening.value,"opening premium",0);
-        const replacement={...h,expiry:expiry.value,strike:number(strike.value,"replacement strike",.0001),qty:signed,mark:openPrice};
-        if (key(replacement)===key(h)) throw new Error("Choose a different expiry or strike for the replacement.");
         const roll=rollCount+1;
-        const legs=[
-          {h:{...h,qty:-signed},action:signed>0 ? "Sell to close" : "Buy to close",fill:closePrice,roll},
-          {h:replacement,action:signed>0 ? "Buy to open" : "Sell to open",fill:openPrice,roll},
-        ];
+        const closes=[], opens=[];
+        for (const position of positions) {
+          const holding=available.get(position.chosen.value);
+          const signed=quantity(position.qty.value,1)*Math.sign(holding.qty);
+          if (Math.abs(signed)>Math.abs(holding.qty)) throw new Error(`Insufficient quantity to close ${label(holding)}.`);
+          const expiry=shared.checked ? sharedExpiry.value : position.expiry.value;
+          if (!validDate(expiry)) throw new Error(`Select a replacement expiry for ${label(holding)}.`);
+          const closePrice=number(position.close.value,"closing premium",0);
+          const openPrice=number(position.opening.value,"opening premium",0);
+          const strike=number(position.strike.value,"replacement strike",.0001);
+          const replacement={...holding,expiry,strike,qty:signed,mark:openPrice};
+          if (key(replacement)===key(holding)) throw new Error(`Choose a different expiry or strike for ${label(holding)}.`);
+          closes.push({h:{...holding,qty:-signed},action:signed>0 ? "Sell to close" : "Buy to close",fill:closePrice,roll});
+          opens.push({h:replacement,action:signed>0 ? "Buy to open" : "Sell to open",fill:openPrice,roll});
+        }
+        const legs=[...closes,...opens];
         portfolio(project(start,[...trades,...legs]).positions,0,rates);
         rollCount=roll;
         trades.push(...legs);
       };
-    });
+    },true);
   }
   function details() {
     if (!result) return;
